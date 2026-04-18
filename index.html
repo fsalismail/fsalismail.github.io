@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EE 360 — Electric Energy Engineering Simulators</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & VARS ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #0a0c12;
+  --paper: #f5f3ee;
+  --paper2: #eceae4;
+  --gold: #c8962a;
+  --gold-light: #e8b84b;
+  --navy: #0f2140;
+  --navy2: #1a3460;
+  --teal: #0d7a6b;
+  --red: #c0392b;
+  --muted: #7a7468;
+  --border: #d4cfc5;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'DM Mono', monospace;
+  --body: 'Outfit', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── ANIMATED BACKGROUND GRID ── */
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(15,33,64,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15,33,64,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: gridDrift 30s linear infinite;
+}
+@keyframes gridDrift { from { background-position: 0 0; } to { background-position: 48px 48px; } }
+
+/* ── HERO NOISE OVERLAY ── */
+.hero-noise {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+/* ── LAYOUT ── */
+.wrapper { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 32px; }
+
+/* ── TOPBAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(245,243,238,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+}
+.topbar-inner {
+  max-width: 1100px; margin: 0 auto; padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar-logo {
+  display: flex; align-items: center; gap: 12px;
+}
+.topbar-logo .badge {
+  background: var(--navy);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 1px;
+}
+.topbar-logo .course {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.topbar-nav { display: flex; gap: 6px; }
+.topbar-nav a {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+  font-family: var(--mono);
+  transition: all 0.2s;
+}
+.topbar-nav a:hover {
+  border-color: var(--border);
+  color: var(--navy);
+  background: var(--paper2);
+}
+
+/* ── HERO ── */
+.hero {
+  position: relative;
+  padding: 100px 0 80px;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; left: -100px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(200,150,42,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -80px; right: -80px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(15,33,64,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(200,150,42,0.1);
+  border: 1px solid rgba(200,150,42,0.25);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--gold);
+  letter-spacing: 1px;
+  margin-bottom: 28px;
+  animation: fadeUp 0.6s ease both;
+}
+.hero-tag::before { content: '⚡'; }
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.6rem, 5vw, 4.2rem);
+  line-height: 1.1;
+  color: var(--navy);
+  margin-bottom: 16px;
+  animation: fadeUp 0.6s 0.1s ease both;
+}
+.hero h1 em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.hero-sub {
+  font-size: 1.05rem;
+  color: var(--muted);
+  max-width: 560px;
+  line-height: 1.7;
+  margin-bottom: 40px;
+  font-weight: 300;
+  animation: fadeUp 0.6s 0.2s ease both;
+}
+
+.hero-meta {
+  display: flex; gap: 32px; flex-wrap: wrap;
+  animation: fadeUp 0.6s 0.3s ease both;
+}
+.hero-meta-item {
+  display: flex; flex-direction: column; gap: 2px;
+}
+.hero-meta-item .label {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+.hero-meta-item .value {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+/* Sine wave decoration */
+.hero-wave {
+  position: absolute;
+  right: 0; top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+/* ── DIVIDER ── */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 0;
+}
+
+/* ── SECTION TITLE ── */
+.section { padding: 72px 0; }
+.section-label {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-label::after { content: ''; flex: 0 0 40px; height: 1px; background: var(--gold); opacity: 0.4; }
+.section-title {
+  font-family: var(--serif);
+  font-size: 2.2rem;
+  color: var(--navy);
+  margin-bottom: 8px;
+  line-height: 1.2;
+}
+.section-desc {
+  font-size: 0.9rem;
+  color: var(--muted);
+  max-width: 520px;
+  line-height: 1.7;
+  margin-bottom: 48px;
+  font-weight: 300;
+}
+
+/* ── TOOL CARDS ── */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.tool-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: fadeUp 0.6s ease both;
+  position: relative;
+  display: flex; flex-direction: column;
+}
+.tool-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 24px 60px rgba(15,33,64,0.12);
+  border-color: transparent;
+}
+.tool-card:nth-child(2) { animation-delay: 0.1s; }
+.tool-card:nth-child(3) { animation-delay: 0.2s; }
+
+/* Card top stripe */
+.card-stripe {
+  height: 4px;
+  width: 100%;
+}
+.stripe-1 { background: linear-gradient(90deg, var(--gold), #e8b84b); }
+.stripe-2 { background: linear-gradient(90deg, var(--teal), #19a88d); }
+.stripe-3 { background: linear-gradient(90deg, var(--navy), #2a5298); }
+
+/* Card visual / preview area */
+.card-visual {
+  height: 160px;
+  position: relative;
+  overflow: hidden;
+  background: var(--navy);
+  display: flex; align-items: center; justify-content: center;
+}
+.card-visual canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+.card-visual-label {
+  position: relative; z-index: 2;
+  font-family: var(--mono);
+  font-size: 2.2rem;
+  font-weight: 500;
+  color: rgba(255,255,255,0.08);
+  letter-spacing: -2px;
+  user-select: none;
+}
+
+.card-body { padding: 24px; flex: 1; display: flex; flex-direction: column; }
+
+.card-number {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.card-title {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  color: var(--navy);
+  margin-bottom: 10px;
+  line-height: 1.3;
+}
+
+.card-desc {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.7;
+  font-weight: 300;
+  flex: 1;
+  margin-bottom: 20px;
+}
+
+.card-tags {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-bottom: 20px;
+}
+.tag {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  padding: 3px 9px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--paper2);
+  letter-spacing: 0.5px;
+}
+
+.card-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 18px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: var(--body);
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+}
+.btn-1 { background: var(--gold); color: #fff; }
+.btn-1:hover { background: #b5821f; }
+.btn-2 { background: var(--teal); color: #fff; }
+.btn-2:hover { background: #0a6355; }
+.btn-3 { background: var(--navy); color: #fff; }
+.btn-3:hover { background: #081929; }
+.card-btn .arrow { font-size: 1rem; transition: transform 0.2s; }
+.card-btn:hover .arrow { transform: translateX(4px); }
+
+/* ── CONCEPTS SECTION ── */
+.concepts { padding: 72px 0; background: var(--navy); position: relative; overflow: hidden; }
+.concepts::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.concepts .section-label { color: var(--gold-light); }
+.concepts .section-label::after { background: var(--gold-light); }
+.concepts .section-title { color: #fff; }
+.concepts .section-desc { color: rgba(255,255,255,0.5); }
+
+.concepts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.concept-item {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 22px;
+  transition: all 0.25s;
+  position: relative; z-index: 1;
+}
+.concept-item:hover {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(200,150,42,0.3);
+  transform: translateY(-2px);
+}
+.concept-icon {
+  font-size: 1.6rem;
+  margin-bottom: 12px;
+  display: block;
+}
+.concept-item h4 {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 6px;
+}
+.concept-item p {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.45);
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+/* ── HOW TO USE ── */
+.howto { padding: 72px 0; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; margin-top: 48px; }
+.step {
+  position: relative;
+  padding: 28px 24px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  animation: fadeUp 0.5s ease both;
+}
+.step:nth-child(2){animation-delay:0.1s;}
+.step:nth-child(3){animation-delay:0.2s;}
+.step:nth-child(4){animation-delay:0.3s;}
+.step-num {
+  font-family: var(--mono);
+  font-size: 2.5rem;
+  font-weight: 500;
+  color: var(--paper2);
+  line-height: 1;
+  margin-bottom: 16px;
+  /* big ghost number */
+}
+.step h4 { font-size: 0.92rem; font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+.step p { font-size: 0.78rem; color: var(--muted); line-height: 1.6; font-weight: 300; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 40px 0;
+}
+.footer-inner {
+  max-width: 1100px; margin: 0 auto; padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+}
+.footer-left h3 { font-family: var(--serif); font-size: 1.1rem; color: var(--navy); margin-bottom: 4px; }
+.footer-left p { font-size: 0.75rem; color: var(--muted); font-family: var(--mono); }
+.footer-right { display: flex; gap: 12px; flex-wrap: wrap; }
+.footer-link {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.footer-link:hover { color: var(--navy); border-color: var(--navy); background: var(--paper2); }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .wrapper, .topbar-inner, .footer-inner { padding: 0 20px; }
+  .hero { padding: 60px 0 50px; }
+  .hero h1 { font-size: 2.2rem; }
+  .topbar-nav { display: none; }
+  .hero-meta { gap: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+
+<!-- ── TOPBAR ── -->
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-logo">
+      <div class="badge">EE 360</div>
+      <div class="course">Electric Energy Engineering</div>
+    </div>
+    <div class="topbar-nav">
+      <a href="#simulators">Simulators</a>
+      <a href="#concepts">Concepts</a>
+      <a href="#howto">How to Use</a>
+      <a href="https://github.com/fsalismail/fsalismail.github.io" target="_blank">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<div class="hero">
+  <div class="hero-noise"></div>
+  <svg class="hero-wave" width="480" height="320" viewBox="0 0 480 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 160 Q60 80 120 160 Q180 240 240 160 Q300 80 360 160 Q420 240 480 160" stroke="#0f2140" stroke-width="2" fill="none"/>
+    <path d="M0 200 Q60 120 120 200 Q180 280 240 200 Q300 120 360 200 Q420 280 480 200" stroke="#0f2140" stroke-width="1" fill="none" opacity="0.5"/>
+    <path d="M0 120 Q60 40 120 120 Q180 200 240 120 Q300 40 360 120 Q420 200 480 120" stroke="#c8962a" stroke-width="1.5" fill="none" opacity="0.4"/>
+  </svg>
+  <div class="wrapper">
+    <div class="hero-tag">Interactive Learning Laboratory</div>
+    <h1>Three-Phase<br><em>Induction Motor</em><br>Simulators</h1>
+    <p class="hero-sub">
+      Hands-on interactive tools for understanding torque-speed characteristics,
+      equivalent circuit analysis, and motor starting methods — built for
+      EE 360 students at KFUPM.
+    </p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <span class="label">Course</span>
+        <span class="value">EE 360</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="label">Simulators</span>
+        <span class="value">3 Tools</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="label">Motor Spec</span>
+        <span class="value">460 V · 50 hp · 60 Hz · 4-pole</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="label">Instructor</span>
+        <span class="value">Prof. F. Salismail</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── SIMULATORS ── -->
+<section class="section" id="simulators">
+  <div class="wrapper">
+    <div class="section-label">Interactive Tools</div>
+    <h2 class="section-title">Choose a Simulator</h2>
+    <p class="section-desc">Each tool is self-contained. Adjust parameters with sliders and observe the physics update in real time — no installation required.</p>
+
+    <div class="tools-grid">
+
+      <!-- CARD 1 -->
+      <div class="tool-card">
+        <div class="card-stripe stripe-1"></div>
+        <div class="card-visual" style="background:#0a0c10;">
+          <canvas id="c1"></canvas>
+          <div class="card-visual-label">T–s</div>
+        </div>
+        <div class="card-body">
+          <div class="card-number">Simulator 01</div>
+          <div class="card-title">Torque–Speed Characteristics</div>
+          <div class="card-desc">
+            Visualize how the torque-speed curve is built from no-load to blocked-rotor. 
+            Animate a water pump load and watch the operating point trace the curve in real time.
+            Adjust R₁, R₂, X₁, X₂ and V₁ freely.
+          </div>
+          <div class="card-tags">
+            <span class="tag">T–s Curve</span>
+            <span class="tag">Water Pump</span>
+            <span class="tag">T_max</span>
+            <span class="tag">s_max</span>
+            <span class="tag">Slip</span>
+          </div>
+          <a href="induction_motor_demo.html" class="card-btn btn-1">
+            Launch Simulator <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- CARD 2 -->
+      <div class="tool-card">
+        <div class="card-stripe stripe-2"></div>
+        <div class="card-visual" style="background:#040d0a;">
+          <canvas id="c2"></canvas>
+          <div class="card-visual-label">EX6</div>
+        </div>
+        <div class="card-body">
+          <div class="card-number">Simulator 02</div>
+          <div class="card-title">Example 6 — Full Analysis</div>
+          <div class="card-desc">
+            Solve all nine parts of Example 6 interactively. Default parameters match the textbook exactly (±10% adjustable). 
+            Live solutions for line current, power factor, efficiency, starting torque, T_max, and external resistance.
+          </div>
+          <div class="card-tags">
+            <span class="tag">Line Current</span>
+            <span class="tag">Power Factor</span>
+            <span class="tag">Efficiency</span>
+            <span class="tag">R_ext</span>
+            <span class="tag">±10% Range</span>
+          </div>
+          <a href="induction_motor_v2.html" class="card-btn btn-2">
+            Launch Simulator <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- CARD 3 -->
+      <div class="tool-card">
+        <div class="card-stripe stripe-3"></div>
+        <div class="card-visual" style="background:#07090f;">
+          <canvas id="c3"></canvas>
+          <div class="card-visual-label">START</div>
+        </div>
+        <div class="card-body">
+          <div class="card-number">Simulator 03</div>
+          <div class="card-title">Starting Methods Compared</div>
+          <div class="card-desc">
+            Compare all three reduced-voltage starting methods side by side: autotransformer starter, 
+            star–delta switch, and solid-state controller. Tune the ratio, switch time, and ramp rate — 
+            watch current and torque respond instantly.
+          </div>
+          <div class="card-tags">
+            <span class="tag">Autotransformer</span>
+            <span class="tag">Star–Delta</span>
+            <span class="tag">Solid-State</span>
+            <span class="tag">I_start</span>
+            <span class="tag">Schematic</span>
+          </div>
+          <a href="im_starting_methods.html" class="card-btn btn-3">
+            Launch Simulator <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── CONCEPTS ── -->
+<section class="concepts" id="concepts">
+  <div class="wrapper" style="position:relative;z-index:1;">
+    <div class="section-label">Key Physics</div>
+    <h2 class="section-title">Core Concepts Covered</h2>
+    <p class="section-desc">Every simulator is built around these fundamental principles. Use the tools to develop intuition for each concept.</p>
+
+    <div class="concepts-grid">
+      <div class="concept-item">
+        <span class="concept-icon">⚡</span>
+        <h4>Induced Torque</h4>
+        <p>T = 3V₁²R₂ / [sωs((R₁+R₂/s)²+(X₁+X₂)²)] — the master equation driving all curves.</p>
+      </div>
+      <div class="concept-item">
+        <span class="concept-icon">📉</span>
+        <h4>Slip & Speed</h4>
+        <p>Slip s = (ωs−ωr)/ωs links electrical and mechanical quantities. Stable operation requires s < s_max.</p>
+      </div>
+      <div class="concept-item">
+        <span class="concept-icon">🏔</span>
+        <h4>Maximum Torque</h4>
+        <p>T_max = 3V₁² / (2ωs[R₁+√(R₁²+(X₁+X₂)²)]) — independent of R₂, but s_max depends on R₂.</p>
+      </div>
+      <div class="concept-item">
+        <span class="concept-icon">🔌</span>
+        <h4>Starting Current</h4>
+        <p>At s=1, impedance is minimum → current is 500–800% of rated. Starting methods limit this surge.</p>
+      </div>
+      <div class="concept-item">
+        <span class="concept-icon">🔁</span>
+        <h4>Power Flow</h4>
+        <p>P_AG → P_RCL = s·P_AG → P_conv = (1−s)·P_AG → P_out = P_conv − P_mech − P_core.</p>
+      </div>
+      <div class="concept-item">
+        <span class="concept-icon">📐</span>
+        <h4>T ∝ V²</h4>
+        <p>Torque scales with voltage squared. Reducing voltage to 65% reduces torque to only 42% — a critical trade-off.</p>
+      </div>
+      <div class="concept-item">
+        <span class="concept-icon">🌟</span>
+        <h4>Star–Delta</h4>
+        <p>Star connection reduces phase voltage by 1/√3, cutting both starting current and torque to exactly 1/3 of DOL values.</p>
+      </div>
+      <div class="concept-item">
+        <span class="concept-icon">🎛</span>
+        <h4>Autotransformer</h4>
+        <p>Line current reduces by a² (ratio squared) — better than a resistor starter which only reduces by a.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW TO USE ── -->
+<section class="howto section" id="howto">
+  <div class="wrapper">
+    <div class="section-label">Getting Started</div>
+    <h2 class="section-title">How to Use These Tools</h2>
+    <p class="section-desc">Each simulator is designed for active learning — interact with it, form a hypothesis, then test it by moving a slider.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <h4>Pick a Simulator</h4>
+        <p>Choose the tool that matches your current topic. Start with Simulator 01 to build intuition for the T–s curve before moving to Example 6.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <h4>Press ▶ Start</h4>
+        <p>Energize the motor and watch it accelerate from blocked-rotor (s≈1) to near synchronous speed. The operating point traces the curve live.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <h4>Apply Load</h4>
+        <p>Drag the pump load slider from 0 (no load) toward 1 (blocked rotor). Observe how slip, current, torque and efficiency all change together.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <h4>Tune Parameters</h4>
+        <p>Adjust R₁, R₂, X₁, X₂ or voltage. Ask yourself: "What happens to T_max if R₂ doubles?" — then find out immediately.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-left">
+      <h3>EE 360 — Electric Energy Engineering</h3>
+      <p>fsalismail.github.io · Three-Phase Induction Motor Simulators</p>
+    </div>
+    <div class="footer-right">
+      <a href="induction_motor_demo.html" class="footer-link">Simulator 01</a>
+      <a href="induction_motor_v2.html" class="footer-link">Simulator 02</a>
+      <a href="im_starting_methods.html" class="footer-link">Simulator 03</a>
+      <a href="https://github.com/fsalismail/fsalismail.github.io" target="_blank" class="footer-link">GitHub ↗</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── Animated mini-previews on each card ─────────────────────────
+function initPreviews() {
+  // Card 1: animated torque-speed curve
+  const c1 = document.getElementById('c1');
+  const ctx1 = c1.getContext('2d');
+  c1.width = c1.parentElement.clientWidth;
+  c1.height = c1.parentElement.clientHeight;
+  let t1 = 0;
+  function drawC1() {
+    const W = c1.width, H = c1.height;
+    ctx1.clearRect(0,0,W,H);
+    // Axes
+    ctx1.strokeStyle = 'rgba(255,255,255,0.08)'; ctx1.lineWidth = 1;
+    ctx1.beginPath(); ctx1.moveTo(30,10); ctx1.lineTo(30,H-20); ctx1.lineTo(W-10,H-20); ctx1.stroke();
+    // DOL ghost
+    ctx1.beginPath(); ctx1.strokeStyle = 'rgba(255,255,255,0.1)'; ctx1.lineWidth = 1.5;
+    for(let i=0;i<=200;i++){
+      const s=i/200, T=s*(1-s)*4*(H-30);
+      const x=30+(W-40)*(1-s), y=(H-20)-T*(0.6);
+      i===0?ctx1.moveTo(x,y):ctx1.lineTo(x,y);
+    }
+    ctx1.stroke();
+    // Animated progress curve
+    const prog = Math.min(t1/120, 1);
+    ctx1.beginPath(); ctx1.strokeStyle = '#c8962a'; ctx1.lineWidth = 2;
+    ctx1.shadowColor = '#c8962a'; ctx1.shadowBlur = 6;
+    for(let i=0;i<=200*prog;i++){
+      const s=i/200, T=s*(1-s)*4;
+      const x=30+(W-40)*(1-s), y=(H-20)-T*(H-30)*0.6;
+      i===0?ctx1.moveTo(x,y):ctx1.lineTo(x,y);
+    }
+    ctx1.stroke(); ctx1.shadowBlur=0;
+    // Moving dot
+    if(prog>0){
+      const si=Math.floor(200*prog); const s2=si/200;
+      const T2=s2*(1-s2)*4;
+      const dx=30+(W-40)*(1-s2), dy=(H-20)-T2*(H-30)*0.6;
+      ctx1.fillStyle='#fff'; ctx1.shadowColor='#fff'; ctx1.shadowBlur=8;
+      ctx1.beginPath(); ctx1.arc(dx,dy,4,0,Math.PI*2); ctx1.fill();
+      ctx1.shadowBlur=0;
+    }
+    t1++;
+    if(t1>180) t1=0;
+    requestAnimationFrame(drawC1);
+  }
+  drawC1();
+
+  // Card 2: sine wave + bars
+  const c2 = document.getElementById('c2');
+  const ctx2 = c2.getContext('2d');
+  c2.width = c2.parentElement.clientWidth;
+  c2.height = c2.parentElement.clientHeight;
+  let t2 = 0;
+  function drawC2() {
+    const W=c2.width, H=c2.height;
+    ctx2.clearRect(0,0,W,H);
+    // Three-phase waves
+    const phases = ['#10b981','#3b82f6','#f59e0b'];
+    phases.forEach((col,ph) => {
+      ctx2.beginPath(); ctx2.strokeStyle=col; ctx2.lineWidth=1.5;
+      ctx2.globalAlpha=0.6;
+      for(let x=0;x<W;x++){
+        const angle=(x/W)*Math.PI*4+t2*0.04+ph*(Math.PI*2/3);
+        const y=H/2+Math.sin(angle)*(H*0.28);
+        x===0?ctx2.moveTo(x,y):ctx2.lineTo(x,y);
+      }
+      ctx2.stroke();
+    });
+    ctx2.globalAlpha=1;
+    // Solution bars
+    const bars=[{l:'η',v:0.93,c:'#10b981'},{l:'pf',v:0.87,c:'#3b82f6'},{l:'T',v:0.65,c:'#f59e0b'}];
+    bars.forEach((b,i)=>{
+      const bx=8+i*(W/3-4), bw=W/3-12, by=H-24, bh=8;
+      ctx2.fillStyle='rgba(255,255,255,0.06)'; ctx2.fillRect(bx,by,bw,bh);
+      ctx2.fillStyle=b.c; ctx2.fillRect(bx,by,bw*b.v,bh);
+      ctx2.fillStyle=b.c; ctx2.font='8px DM Mono'; ctx2.textAlign='center';
+      ctx2.fillText(b.l,bx+bw/2,by-4);
+    });
+    t2++;
+    requestAnimationFrame(drawC2);
+  }
+  drawC2();
+
+  // Card 3: three overlapping curves
+  const c3 = document.getElementById('c3');
+  const ctx3 = c3.getContext('2d');
+  c3.width = c3.parentElement.clientWidth;
+  c3.height = c3.parentElement.clientHeight;
+  let t3=0;
+  function drawC3(){
+    const W=c3.width,H=c3.height;
+    ctx3.clearRect(0,0,W,H);
+    ctx3.strokeStyle='rgba(255,255,255,0.05)';ctx3.lineWidth=1;
+    ctx3.beginPath();ctx3.moveTo(20,10);ctx3.lineTo(20,H-18);ctx3.lineTo(W-8,H-18);ctx3.stroke();
+    const methods=[
+      {scale:1.0,col:'rgba(239,68,68,0.6)'},
+      {scale:0.65**2,col:'#f59e0b'},
+      {scale:1/3,col:'#10b981'},
+      {scale:0.4,col:'#a855f7'},
+    ];
+    methods.forEach(m=>{
+      ctx3.beginPath(); ctx3.strokeStyle=m.col; ctx3.lineWidth=1.8;
+      ctx3.shadowColor=m.col; ctx3.shadowBlur=4;
+      for(let i=0;i<=200;i++){
+        const s=i/200, T=m.scale*s*(1-s)*4;
+        const x=20+(W-28)*(1-s),y=(H-18)-T*(H-28)*0.85;
+        i===0?ctx3.moveTo(x,y):ctx3.lineTo(x,y);
+      }
+      ctx3.stroke(); ctx3.shadowBlur=0;
+    });
+    // Pulsing vertical line (operating point scan)
+    const sx=20+(W-28)*(t3%200)/200;
+    ctx3.strokeStyle='rgba(255,255,255,0.15)';ctx3.lineWidth=1;ctx3.setLineDash([3,3]);
+    ctx3.beginPath();ctx3.moveTo(W-sx+20,18);ctx3.lineTo(W-sx+20,H-18);ctx3.stroke();
+    ctx3.setLineDash([]);
+    t3++;
+    requestAnimationFrame(drawC3);
+  }
+  drawC3();
+}
+
+// ── Intersection observer for fade-in ──────────────────────────
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      e.target.style.animationPlayState = 'running';
+      obs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.tool-card,.step,.concept-item').forEach(el => {
+  el.style.animationPlayState = 'paused';
+  obs.observe(el);
+});
+
+window.addEventListener('load', initPreviews);
+window.addEventListener('resize', () => {
+  ['c1','c2','c3'].forEach(id=>{
+    const c=document.getElementById(id);
+    if(c){ c.width=c.parentElement.clientWidth; c.height=c.parentElement.clientHeight; }
+  });
+});
+</script>
+</body>
+</html>

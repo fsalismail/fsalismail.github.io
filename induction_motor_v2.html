@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Induction Motor — Example 6 Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090f;
+  --bg2: #0d1117;
+  --bg3: #111827;
+  --panel: #0a0e18;
+  --border: #1f2937;
+  --border2: #263040;
+  --accent: #00d4ff;
+  --accent2: #ff6b35;
+  --accent3: #7c3aed;
+  --green: #10b981;
+  --yellow: #f59e0b;
+  --red: #ef4444;
+  --purple: #a855f7;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);display:flex;flex-direction:column;}
+
+/* HEADER */
+.hdr{
+  background:linear-gradient(90deg,#07090f 0%,#0d1420 50%,#07090f 100%);
+  border-bottom:1px solid var(--border2);
+  padding:10px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.hdr-title{font-size:1.1rem;font-weight:800;color:#fff;letter-spacing:-0.5px;}
+.hdr-title span{color:var(--accent);}
+.hdr-sub{font-size:0.7rem;color:var(--muted);font-family:var(--mono);}
+.hdr-badge{background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);color:var(--accent);font-size:0.68rem;padding:3px 10px;border-radius:20px;font-family:var(--mono);}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:300px 1fr 320px;flex:1;overflow:hidden;gap:0;}
+
+/* PANELS */
+.lpanel,.rpanel{background:var(--panel);overflow-y:auto;border-right:1px solid var(--border);padding:14px;}
+.rpanel{border-right:none;border-left:1px solid var(--border);}
+.cpanel{display:flex;flex-direction:column;overflow:hidden;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* SECTION */
+.sec{margin-bottom:14px;}
+.sec-title{font-size:0.62rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);font-family:var(--mono);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* PARAM CARD */
+.pcard{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;}
+.param-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.param-row label{font-size:0.73rem;color:#94a3b8;font-family:var(--mono);}
+.param-row .pval{font-size:0.73rem;font-family:var(--mono);font-weight:700;min-width:60px;text-align:right;}
+input[type=range]{width:100%;accent-color:var(--accent);height:3px;margin:3px 0 8px;}
+input[type=range]:last-child{margin-bottom:2px;}
+
+/* MOTOR STATE */
+.motor-vis{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;}
+#motorCanvas{width:100%;border-radius:6px;display:block;}
+.state-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;}
+.state-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);}
+.state-dot.on{background:var(--green);box-shadow:0 0 8px var(--green);}
+.state-txt{font-size:0.72rem;font-family:var(--mono);color:var(--muted);}
+
+/* BUTTONS */
+.btn-row{display:flex;gap:6px;margin-bottom:10px;}
+.btn{flex:1;padding:7px 6px;border:none;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;font-family:var(--mono);transition:all 0.15s;letter-spacing:0.5px;}
+.btn-go{background:linear-gradient(135deg,#065f46,#059669);color:#fff;}
+.btn-go:hover{background:linear-gradient(135deg,#047857,#10b981);}
+.btn-stop{background:linear-gradient(135deg,#7f1d1d,#991b1b);color:#fff;}
+.btn-stop:hover{background:linear-gradient(135deg,#991b1b,#ef4444);}
+.btn-rst{background:var(--border);color:#94a3b8;}
+.btn-rst:hover{background:var(--border2);}
+
+/* LOAD SLIDER */
+.load-card{background:linear-gradient(135deg,rgba(245,158,11,0.05),rgba(239,68,68,0.05));border:1px solid rgba(245,158,11,0.2);border-radius:8px;padding:12px;margin-bottom:8px;}
+.load-card label{font-size:0.68rem;color:var(--yellow);font-family:var(--mono);display:block;margin-bottom:4px;}
+#loadSlider{accent-color:var(--yellow);}
+.load-info{font-size:0.68rem;color:var(--muted);margin-top:6px;line-height:1.4;}
+.load-info b{color:var(--yellow);}
+
+/* CENTER PANEL */
+.chart-area{flex:1;padding:14px 14px 0;position:relative;min-height:0;}
+#chartCanvas{width:100%;height:100%;display:block;}
+.metrics-strip{display:flex;gap:6px;padding:10px 14px;background:var(--bg2);border-top:1px solid var(--border);flex-wrap:wrap;flex-shrink:0;}
+.metric{flex:1;min-width:90px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:7px 10px;}
+.m-lbl{font-size:0.58rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-family:var(--mono);margin-bottom:2px;}
+.m-num{font-size:0.95rem;font-weight:700;font-family:var(--mono);}
+.m-unit{font-size:0.58rem;color:var(--muted);}
+
+/* RIGHT PANEL — SOLUTIONS */
+.sol-header{font-size:0.75rem;font-weight:700;color:var(--accent);font-family:var(--mono);margin-bottom:10px;letter-spacing:1px;}
+.sol-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;margin-bottom:7px;overflow:hidden;}
+.sol-card-hdr{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border);cursor:pointer;user-select:none;}
+.sol-letter{width:22px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;font-family:var(--mono);flex-shrink:0;}
+.sol-card-title{font-size:0.72rem;color:#94a3b8;flex:1;}
+.sol-chevron{font-size:0.7rem;color:var(--muted);transition:transform 0.2s;}
+.sol-card.open .sol-chevron{transform:rotate(180deg);}
+.sol-body{padding:10px 12px;display:none;}
+.sol-card.open .sol-body{display:block;}
+.sol-step{font-size:0.7rem;font-family:var(--mono);color:#94a3b8;margin-bottom:4px;line-height:1.5;}
+.sol-formula{background:rgba(0,212,255,0.05);border-left:2px solid var(--accent);padding:4px 8px;margin:4px 0;border-radius:0 4px 4px 0;font-family:var(--mono);font-size:0.68rem;color:#cbd5e1;}
+.sol-result{font-size:0.78rem;font-weight:700;font-family:var(--mono);padding:5px 8px;border-radius:5px;margin-top:5px;}
+.sol-live{font-size:0.68rem;font-family:var(--mono);color:var(--green);margin-top:4px;}
+
+/* Colors for letters */
+.la{background:rgba(0,212,255,0.15);color:var(--accent);}
+.lb{background:rgba(124,58,237,0.15);color:var(--purple);}
+.lc{background:rgba(16,185,129,0.15);color:var(--green);}
+.ld{background:rgba(239,68,68,0.15);color:var(--red);}
+.le{background:rgba(245,158,11,0.15);color:var(--yellow);}
+.lf{background:rgba(255,107,53,0.15);color:var(--accent2);}
+.lg{background:rgba(168,85,247,0.15);color:#c084fc;}
+.lh{background:rgba(20,184,166,0.15);color:#2dd4bf;}
+.li{background:rgba(251,191,36,0.15);color:#fbbf24;}
+
+/* PROBLEM STATEMENT */
+.problem-box{background:linear-gradient(135deg,rgba(0,212,255,0.03),rgba(124,58,237,0.03));border:1px solid rgba(0,212,255,0.15);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:0.68rem;color:#94a3b8;line-height:1.6;font-family:var(--mono);}
+.problem-box .ph{color:var(--accent);font-weight:700;}
+
+/* Scroll fix */
+.lpanel::-webkit-scrollbar,.rpanel::-webkit-scrollbar{width:3px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="hdr-title">⚡ Induction Motor <span>Example 6</span> — Interactive Analyzer</div>
+    <div class="hdr-sub">460-V · 50-hp · 60-Hz · 4-pole · Approximate Equivalent Circuit</div>
+  </div>
+  <div class="hdr-badge">v2.0 — Parameters ±10%</div>
+</div>
+
+<div class="layout">
+
+<!-- ═══════════════ LEFT PANEL ═══════════════ -->
+<div class="lpanel">
+
+  <div class="sec"><div class="sec-title">Problem</div>
+    <div class="problem-box">
+      <span class="ph">460-V</span> line, <span class="ph">50-hp</span>, <span class="ph">60-Hz</span>, <span class="ph">4-pole</span> IM.<br>
+      Impedances/phase (stator referred):<br>
+      R₁=0.1Ω · R₂=0.125Ω · X₁=0.35Ω · X₂=0.4Ω<br>
+      Core losses=1200W · Mech losses=900W<br>
+      No-load: 21A @ 0.0 pf · Operating slip s=0.025
+    </div>
+  </div>
+
+  <div class="sec"><div class="sec-title">Motor Parameters (±10%)</div>
+    <div class="pcard">
+      <div class="param-row"><label>V_line (Line Voltage)</label><span class="pval" id="vl_val" style="color:var(--accent)">460 V</span></div>
+      <input type="range" id="vl" min="414" max="506" value="460" step="1">
+
+      <div class="param-row"><label>R₁ (Stator Resistance)</label><span class="pval" id="r1_val" style="color:#60a5fa">0.100 Ω</span></div>
+      <input type="range" id="r1" min="0.090" max="0.110" value="0.100" step="0.001">
+
+      <div class="param-row"><label>R₂ (Rotor Resistance)</label><span class="pval" id="r2_val" style="color:#60a5fa">0.125 Ω</span></div>
+      <input type="range" id="r2" min="0.1125" max="0.1375" value="0.125" step="0.0005">
+
+      <div class="param-row"><label>X₁ (Stator Reactance)</label><span class="pval" id="x1_val" style="color:#a78bfa">0.350 Ω</span></div>
+      <input type="range" id="x1" min="0.315" max="0.385" value="0.350" step="0.001">
+
+      <div class="param-row"><label>X₂ (Rotor Reactance)</label><span class="pval" id="x2_val" style="color:#a78bfa">0.400 Ω</span></div>
+      <input type="range" id="x2" min="0.360" max="0.440" value="0.400" step="0.001">
+
+      <div class="param-row"><label>P_core (Core Losses)</label><span class="pval" id="pc_val" style="color:var(--yellow)">1200 W</span></div>
+      <input type="range" id="pc" min="1080" max="1320" value="1200" step="10">
+
+      <div class="param-row"><label>P_mech (Mech Losses)</label><span class="pval" id="pm_val" style="color:var(--yellow)">900 W</span></div>
+      <input type="range" id="pm" min="810" max="990" value="900" step="10">
+
+      <div class="param-row"><label>I_φ (No-load Current)</label><span class="pval" id="iphi_val" style="color:var(--muted)">21.0 A</span></div>
+      <input type="range" id="iphi" min="18.9" max="23.1" value="21.0" step="0.1">
+
+      <div class="param-row"><label>Operating Slip (s)</label><span class="pval" id="sop_val" style="color:var(--green)">0.025</span></div>
+      <input type="range" id="sop" min="0.005" max="0.050" value="0.025" step="0.0005">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-go" onclick="startMotor()">▶ Start</button>
+      <button class="btn btn-stop" onclick="stopMotor()">■ Stop</button>
+      <button class="btn btn-rst" onclick="resetParams()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sec-title">Motor & Pump</div>
+    <div class="motor-vis">
+      <canvas id="motorCanvas" width="270" height="120"></canvas>
+      <div class="state-row">
+        <div class="state-dot" id="stateDot"></div>
+        <div class="state-txt" id="stateTxt">Stopped — Press ▶ Start</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sec-title">Load Control</div>
+    <div class="load-card">
+      <label>🌊 Water Pump Load (0=No Load → 1=Blocked Rotor)</label>
+      <input type="range" id="loadSlider" min="0" max="1" value="0" step="0.01" oninput="updateLoad(this.value)" disabled style="width:100%;margin:6px 0;">
+      <div class="load-info" id="loadInfo"><b>No Load:</b> Near synchronous speed. Slip ≈ 0.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════ CENTER PANEL ═══════════════ -->
+<div class="cpanel">
+  <div class="chart-area">
+    <canvas id="chartCanvas"></canvas>
+  </div>
+  <div class="metrics-strip">
+    <div class="metric"><div class="m-lbl">Slip s</div><div class="m-num" id="ms" style="color:var(--purple)">—</div></div>
+    <div class="metric"><div class="m-lbl">Speed</div><div class="m-num" id="mspd" style="color:var(--accent)">—</div><div class="m-unit">RPM</div></div>
+    <div class="metric"><div class="m-lbl">T_ind</div><div class="m-num" id="mtq" style="color:var(--yellow)">—</div><div class="m-unit">N·m</div></div>
+    <div class="metric"><div class="m-lbl">I_line</div><div class="m-num" id="mil" style="color:var(--red)">—</div><div class="m-unit">A</div></div>
+    <div class="metric"><div class="m-lbl">P_out</div><div class="m-num" id="mpo" style="color:var(--green)">—</div><div class="m-unit">kW</div></div>
+    <div class="metric"><div class="m-lbl">η</div><div class="m-num" id="meff" style="color:var(--green)">—</div><div class="m-unit">%</div></div>
+    <div class="metric"><div class="m-lbl">Region</div><div class="m-num" id="mreg" style="font-size:0.65rem;color:var(--purple)">—</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════ RIGHT PANEL — SOLUTIONS ═══════════════ -->
+<div class="rpanel">
+  <div class="sol-header">◈ EXAMPLE 6 — SOLUTIONS (a → i)</div>
+
+  <!-- a -->
+  <div class="sol-card open" id="sol_a">
+    <div class="sol-card-hdr" onclick="toggleSol('a')">
+      <div class="sol-letter la">a</div>
+      <div class="sol-card-title">Line Current & Power Factor</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">Phase voltage: V₁ = V_line / √3</div>
+      <div class="sol-formula">V₁ = 460/√3 = <span id="a_v1">265.6</span> V</div>
+      <div class="sol-step">Rotor branch impedance at s=0.025:</div>
+      <div class="sol-formula">Z₂ = (R₂/s) + jX₂ = <span id="a_z2">5.0+j0.4</span> Ω</div>
+      <div class="sol-formula">Z_total = (R₁+R₂/s)+j(X₁+X₂) = <span id="a_ztot">—</span> Ω</div>
+      <div class="sol-step">Rotor current I₂:</div>
+      <div class="sol-formula">I₂ = V₁/|Z_total| = <span id="a_i2">—</span> A</div>
+      <div class="sol-step">Total line current (add no-load φ current):</div>
+      <div class="sol-formula">I_line = I₂ + I_φ(90°lag) = <span id="a_iline">—</span> A</div>
+      <div class="sol-result" id="a_res" style="background:rgba(0,212,255,0.08);color:var(--accent)">—</div>
+    </div>
+  </div>
+
+  <!-- b -->
+  <div class="sol-card" id="sol_b">
+    <div class="sol-card-hdr" onclick="toggleSol('b')">
+      <div class="sol-letter lb">b</div>
+      <div class="sol-card-title">Electromagnetic Torque</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">Sync angular speed: ωs = 4πf/p</div>
+      <div class="sol-formula">ωs = 4π×60/4 = <span id="b_ws">188.5</span> rad/s</div>
+      <div class="sol-step">Using torque equation at operating slip:</div>
+      <div class="sol-formula">T_ind = 3V₁²R₂ / [sωs((R₁+R₂/s)²+(X₁+X₂)²)]</div>
+      <div class="sol-result" id="b_res" style="background:rgba(124,58,237,0.08);color:var(--purple)">—</div>
+    </div>
+  </div>
+
+  <!-- c -->
+  <div class="sol-card" id="sol_c">
+    <div class="sol-card-hdr" onclick="toggleSol('c')">
+      <div class="sol-letter lc">c</div>
+      <div class="sol-card-title">Efficiency</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">Air-gap power: P_AG = T_ind × ωs</div>
+      <div class="sol-formula">P_AG = <span id="c_pag">—</span> W</div>
+      <div class="sol-step">Rotor copper loss: P_RCL = s × P_AG</div>
+      <div class="sol-formula">P_RCL = <span id="c_prcl">—</span> W</div>
+      <div class="sol-step">Converted power: P_conv = (1-s) × P_AG</div>
+      <div class="sol-formula">P_conv = <span id="c_pconv">—</span> W</div>
+      <div class="sol-step">P_out = P_conv − P_mech − P_core</div>
+      <div class="sol-formula">P_out = <span id="c_pout">—</span> W = <span id="c_hp">—</span> hp</div>
+      <div class="sol-step">Input power: P_in = 3×V₁×|I₂|×cos(θ) + P_core</div>
+      <div class="sol-formula">P_in = <span id="c_pin">—</span> W</div>
+      <div class="sol-result" id="c_res" style="background:rgba(16,185,129,0.08);color:var(--green)">—</div>
+    </div>
+  </div>
+
+  <!-- d -->
+  <div class="sol-card" id="sol_d">
+    <div class="sol-card-hdr" onclick="toggleSol('d')">
+      <div class="sol-letter ld">d</div>
+      <div class="sol-card-title">Starting Current (s=1)</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">At s=1: Z = (R₁+R₂)+j(X₁+X₂)</div>
+      <div class="sol-formula">Z_start = <span id="d_z">—</span> Ω</div>
+      <div class="sol-formula">I₂_start = V₁/|Z_start| = <span id="d_i2s">—</span> A</div>
+      <div class="sol-step">Including magnetizing current:</div>
+      <div class="sol-result" id="d_res" style="background:rgba(239,68,68,0.08);color:var(--red)">—</div>
+    </div>
+  </div>
+
+  <!-- e -->
+  <div class="sol-card" id="sol_e">
+    <div class="sol-card-hdr" onclick="toggleSol('e')">
+      <div class="sol-letter le">e</div>
+      <div class="sol-card-title">Starting Torque (s=1)</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">T_start = 3V₁²R₂ / [ωs((R₁+R₂)²+(X₁+X₂)²)]</div>
+      <div class="sol-formula">Denominator = <span id="e_den">—</span></div>
+      <div class="sol-result" id="e_res" style="background:rgba(245,158,11,0.08);color:var(--yellow)">—</div>
+    </div>
+  </div>
+
+  <!-- f -->
+  <div class="sol-card" id="sol_f">
+    <div class="sol-card-hdr" onclick="toggleSol('f')">
+      <div class="sol-letter lf">f</div>
+      <div class="sol-card-title">Starting Torque (R₂ doubled)</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">New R₂' = 2 × R₂ (external resistance added)</div>
+      <div class="sol-formula">R₂' = <span id="f_r2new">—</span> Ω</div>
+      <div class="sol-formula">T_start_new = 3V₁²R₂' / [ωs((R₁+R₂')²+(X₁+X₂)²)]</div>
+      <div class="sol-result" id="f_res" style="background:rgba(255,107,53,0.08);color:var(--accent2)">—</div>
+    </div>
+  </div>
+
+  <!-- g -->
+  <div class="sol-card" id="sol_g">
+    <div class="sol-card-hdr" onclick="toggleSol('g')">
+      <div class="sol-letter lg">g</div>
+      <div class="sol-card-title">s_max & Speed at T_max</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">s_max = R₂ / √(R₁²+(X₁+X₂)²)</div>
+      <div class="sol-formula">s_max = <span id="g_smax">—</span></div>
+      <div class="sol-step">Sync speed: ns = 120f/p = <span id="g_ns">1800</span> RPM</div>
+      <div class="sol-formula">n_max = ns(1−s_max) = <span id="g_nmax">—</span> RPM</div>
+      <div class="sol-result" id="g_res" style="background:rgba(168,85,247,0.08);color:#c084fc">—</div>
+    </div>
+  </div>
+
+  <!-- h -->
+  <div class="sol-card" id="sol_h">
+    <div class="sol-card-hdr" onclick="toggleSol('h')">
+      <div class="sol-letter lh">h</div>
+      <div class="sol-card-title">Maximum Torque</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">T_max = 3V₁² / (2ωs[R₁+√(R₁²+(X₁+X₂)²)])</div>
+      <div class="sol-formula">√(R₁²+(X₁+X₂)²) = <span id="h_sqrt">—</span> Ω</div>
+      <div class="sol-result" id="h_res" style="background:rgba(20,184,166,0.08);color:#2dd4bf">—</div>
+    </div>
+  </div>
+
+  <!-- i -->
+  <div class="sol-card" id="sol_i">
+    <div class="sol-card-hdr" onclick="toggleSol('i')">
+      <div class="sol-letter li">i</div>
+      <div class="sol-card-title">R_ext for T_max at Starting</div>
+      <div class="sol-chevron">▾</div>
+    </div>
+    <div class="sol-body">
+      <div class="sol-step">For T_max at s=1: need s_max = 1</div>
+      <div class="sol-step">R₂_total = √(R₁²+(X₁+X₂)²)</div>
+      <div class="sol-formula">R₂_total_needed = <span id="i_r2tot">—</span> Ω</div>
+      <div class="sol-step">R_ext = R₂_total − R₂</div>
+      <div class="sol-result" id="i_res" style="background:rgba(251,191,36,0.08);color:#fbbf24">—</div>
+    </div>
+  </div>
+
+</div><!-- /rpanel -->
+</div><!-- /layout -->
+
+<script>
+// ─── Constants ────────────────────────────────────────────────────────────────
+const POLES = 4, FREQ = 60;
+const NS_RPM = 120*FREQ/POLES;           // 1800 RPM
+const WS = 2*Math.PI*NS_RPM/60;         // sync rad/s ≈ 188.5
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let running=false, animFrame=null;
+let rotorAngle=0, pumpAngle=0;
+let currentSlip=0, targetSlip=0.001;
+let trailPts=[];
+
+// ─── Params ───────────────────────────────────────────────────────────────────
+function P(){
+  return {
+    Vl: +document.getElementById('vl').value,
+    R1: +document.getElementById('r1').value,
+    R2: +document.getElementById('r2').value,
+    X1: +document.getElementById('x1').value,
+    X2: +document.getElementById('x2').value,
+    Pc: +document.getElementById('pc').value,
+    Pm: +document.getElementById('pm').value,
+    Iphi: +document.getElementById('iphi').value,
+    sop: +document.getElementById('sop').value,
+  };
+}
+function V1(p){ return p.Vl/Math.sqrt(3); }
+
+// ─── Torque formula ───────────────────────────────────────────────────────────
+function Tind(s,p){
+  if(Math.abs(s)<1e-9)s=1e-9;
+  const v=V1(p);
+  return (3*v*v*p.R2)/(s*WS*((p.R1+p.R2/s)**2+(p.X1+p.X2)**2));
+}
+function Smax(p){ return p.R2/Math.sqrt(p.R1**2+(p.X1+p.X2)**2); }
+function Tmax(p){
+  const v=V1(p), sq=Math.sqrt(p.R1**2+(p.X1+p.X2)**2);
+  return (3*v*v)/(2*WS*(p.R1+sq));
+}
+function Tstart(p){
+  const v=V1(p);
+  return (3*v*v*p.R2)/(WS*((p.R1+p.R2)**2+(p.X1+p.X2)**2));
+}
+
+// I2 phasor (real,imag)
+function I2phasor(s,p){
+  if(Math.abs(s)<1e-9)s=1e-9;
+  const re=p.R1+p.R2/s, im=p.X1+p.X2;
+  const mag2=re*re+im*im;
+  const v=V1(p);
+  return {re: v*re/mag2, im: -v*im/mag2, mag: v/Math.sqrt(mag2)};
+}
+
+// ─── Slider binding ──────────────────────────────────────────────────────────
+function bindSliders(){
+  const cfg=[
+    {id:'vl',  el:'vl_val',  fmt:v=>`${v} V`},
+    {id:'r1',  el:'r1_val',  fmt:v=>`${(+v).toFixed(3)} Ω`},
+    {id:'r2',  el:'r2_val',  fmt:v=>`${(+v).toFixed(4)} Ω`},
+    {id:'x1',  el:'x1_val',  fmt:v=>`${(+v).toFixed(3)} Ω`},
+    {id:'x2',  el:'x2_val',  fmt:v=>`${(+v).toFixed(3)} Ω`},
+    {id:'pc',  el:'pc_val',  fmt:v=>`${v} W`},
+    {id:'pm',  el:'pm_val',  fmt:v=>`${v} W`},
+    {id:'iphi',el:'iphi_val',fmt:v=>`${(+v).toFixed(1)} A`},
+    {id:'sop', el:'sop_val', fmt:v=>`${(+v).toFixed(4)}`},
+  ];
+  cfg.forEach(c=>{
+    document.getElementById(c.id).oninput=()=>{
+      document.getElementById(c.el).textContent=c.fmt(document.getElementById(c.id).value);
+      drawChart(); computeSolutions();
+    };
+  });
+}
+
+function resetParams(){
+  const def={vl:460,r1:0.100,r2:0.125,x1:0.350,x2:0.400,pc:1200,pm:900,iphi:21.0,sop:0.025};
+  Object.keys(def).forEach(k=>{document.getElementById(k).value=def[k];});
+  bindSliders();
+  ['vl','r1','r2','x1','x2','pc','pm','iphi','sop'].forEach(k=>document.getElementById(k).dispatchEvent(new Event('input')));
+  stopMotor();
+}
+
+// ─── Solutions a–i ────────────────────────────────────────────────────────────
+function computeSolutions(){
+  const p=P(); const v=V1(p); const s=p.sop;
+
+  // a) Line current & pf
+  const i2=I2phasor(s,p);
+  // I_phi is 90° lagging => real=0, imag=-Iphi
+  const iline_re=i2.re+0;
+  const iline_im=i2.im-p.Iphi;
+  const iline_mag=Math.sqrt(iline_re**2+iline_im**2);
+  const pf=iline_re/iline_mag;
+  document.getElementById('a_v1').textContent=v.toFixed(2);
+  document.getElementById('a_z2').textContent=`${(p.R2/s).toFixed(3)}+j${p.X2.toFixed(3)}`;
+  const ztot_re=p.R1+p.R2/s, ztot_im=p.X1+p.X2;
+  document.getElementById('a_ztot').textContent=`${ztot_re.toFixed(3)}+j${ztot_im.toFixed(3)}`;
+  document.getElementById('a_i2').textContent=`${i2.mag.toFixed(3)} A ∠${(Math.atan2(i2.im,i2.re)*180/Math.PI).toFixed(1)}°`;
+  document.getElementById('a_iline').textContent=`${iline_mag.toFixed(3)} A`;
+  document.getElementById('a_res').textContent=`I_line = ${iline_mag.toFixed(2)} A  |  pf = ${pf.toFixed(4)} lagging`;
+
+  // b) Electromagnetic torque
+  const t_op=Tind(s,p);
+  document.getElementById('b_ws').textContent=WS.toFixed(2);
+  document.getElementById('b_res').textContent=`T_ind = ${t_op.toFixed(2)} N·m`;
+
+  // c) Efficiency
+  const Pag=t_op*WS;
+  const Prcl=s*Pag;
+  const Pconv=(1-s)*Pag;
+  const Pout=Pconv-p.Pm-p.Pc;
+  const i2_re=i2.re, i2_im=i2.im;
+  // Power from stator: 3×Re(V1×I2*) + Pcore
+  const Pin=3*v*i2.mag*Math.sqrt(1-((p.X1+p.X2)*i2.mag/(v))**2/(1)) + p.Pc;
+  // Simpler: Pin = 3*|I2|²*(R1+R2/s) + Pcore
+  const Pin2=3*i2.mag**2*(p.R1+p.R2/s)+p.Pc;
+  const eta=Pout/Pin2*100;
+  document.getElementById('c_pag').textContent=Pag.toFixed(1);
+  document.getElementById('c_prcl').textContent=Prcl.toFixed(1);
+  document.getElementById('c_pconv').textContent=Pconv.toFixed(1);
+  document.getElementById('c_pout').textContent=`${Pout.toFixed(1)}  (${(Pout/745.7).toFixed(2)} hp)`;
+  document.getElementById('c_hp').textContent='';
+  document.getElementById('c_pin').textContent=Pin2.toFixed(1);
+  document.getElementById('c_res').textContent=`η = ${eta.toFixed(2)}%  |  P_out = ${(Pout/1000).toFixed(3)} kW (${(Pout/745.7).toFixed(2)} hp)`;
+
+  // d) Starting current
+  const zs_re=p.R1+p.R2, zs_im=p.X1+p.X2;
+  const zs_mag=Math.sqrt(zs_re**2+zs_im**2);
+  const i2s=v/zs_mag;
+  const il_re_s=i2s*zs_re/zs_mag;
+  const il_im_s=-i2s*zs_im/zs_mag-p.Iphi;
+  const iline_start=Math.sqrt(il_re_s**2+il_im_s**2);
+  document.getElementById('d_z').textContent=`${zs_re.toFixed(4)}+j${zs_im.toFixed(3)} = ${zs_mag.toFixed(4)} Ω`;
+  document.getElementById('d_i2s').textContent=i2s.toFixed(3);
+  document.getElementById('d_res').textContent=`I_start = ${iline_start.toFixed(2)} A  (≈${(iline_start/iline_mag).toFixed(1)}× rated)`;
+
+  // e) Starting torque
+  const ts=Tstart(p);
+  const den_e=WS*((p.R1+p.R2)**2+(p.X1+p.X2)**2);
+  document.getElementById('e_den').textContent=den_e.toFixed(4);
+  document.getElementById('e_res').textContent=`T_start = ${ts.toFixed(3)} N·m`;
+
+  // f) R2 doubled
+  const p2={...p, R2:p.R2*2};
+  const ts2=Tstart(p2);
+  document.getElementById('f_r2new').textContent=(p.R2*2).toFixed(4);
+  document.getElementById('f_res').textContent=`T_start_new = ${ts2.toFixed(3)} N·m  (${(ts2/ts*100-100).toFixed(1)}% change)`;
+
+  // g) smax, speed at Tmax
+  const sm=Smax(p);
+  const n_smax=NS_RPM*(1-sm);
+  document.getElementById('g_ns').textContent=NS_RPM;
+  document.getElementById('g_smax').textContent=sm.toFixed(4);
+  document.getElementById('g_nmax').textContent=n_smax.toFixed(1);
+  document.getElementById('g_res').textContent=`s_max = ${sm.toFixed(4)}  |  n_max = ${n_smax.toFixed(1)} RPM`;
+
+  // h) Tmax
+  const tm=Tmax(p);
+  const sq=Math.sqrt(p.R1**2+(p.X1+p.X2)**2);
+  document.getElementById('h_sqrt').textContent=sq.toFixed(4);
+  document.getElementById('h_res').textContent=`T_max = ${tm.toFixed(3)} N·m`;
+
+  // i) R_ext
+  const R2_needed=sq;
+  const Rext=R2_needed-p.R2;
+  document.getElementById('i_r2tot').textContent=R2_needed.toFixed(4);
+  document.getElementById('i_res').textContent=`R_ext = ${Rext.toFixed(4)} Ω  (Total R₂ = ${R2_needed.toFixed(4)} Ω)`;
+
+  // Update metrics if running
+  if(running) updateMetrics();
+}
+
+function toggleSol(id){
+  const card=document.getElementById('sol_'+id);
+  card.classList.toggle('open');
+}
+
+// ─── CHART ────────────────────────────────────────────────────────────────────
+const ccanvas=document.getElementById('chartCanvas');
+const cctx=ccanvas.getContext('2d');
+
+function resizeChart(){
+  const w=ccanvas.parentElement.clientWidth;
+  const h=ccanvas.parentElement.clientHeight;
+  ccanvas.width=w; ccanvas.height=h;
+  drawChart();
+}
+
+function drawChart(){
+  const p=P(); const W=ccanvas.width, H=ccanvas.height;
+  if(!W||!H) return;
+  const ctx=cctx;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#07090f'; ctx.fillRect(0,0,W,H);
+
+  const pad={l:68,r:30,t:44,b:54};
+  const gw=W-pad.l-pad.r, gh=H-pad.t-pad.b;
+
+  // Build curve data
+  const slips=[], torques=[];
+  for(let i=0;i<=300;i++){
+    const s=i/300; slips.push(s); torques.push(Tind(s,p));
+  }
+  const maxT=Math.max(...torques)*1.18;
+  const sm=Smax(p);
+  const tm=Tmax(p);
+  const ts=Tstart(p);
+
+  // Coord helpers
+  const sx=s=>pad.l+gw*(1-s);
+  const ty=t=>pad.t+gh-gh*(t/maxT);
+
+  // Background gradient
+  const grad=ctx.createLinearGradient(pad.l,pad.t,pad.l+gw,pad.t);
+  grad.addColorStop(0,'rgba(239,68,68,0.04)');
+  grad.addColorStop(1-sm,'rgba(239,68,68,0.04)');
+  grad.addColorStop(1-sm,'rgba(16,185,129,0.04)');
+  grad.addColorStop(1,'rgba(16,185,129,0.04)');
+  ctx.fillStyle=grad; ctx.fillRect(pad.l,pad.t,gw,gh);
+
+  // Grid
+  ctx.strokeStyle='rgba(31,41,55,0.8)'; ctx.lineWidth=1;
+  for(let i=0;i<=8;i++){
+    const x=pad.l+gw/8*i;
+    ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,pad.t+gh); ctx.stroke();
+  }
+  for(let i=0;i<=6;i++){
+    const y=pad.t+gh/6*i;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+gw,y); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle='#374151'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,pad.t+gh); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t+gh); ctx.lineTo(pad.l+gw,pad.t+gh); ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle='#4b5563'; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
+  for(let i=0;i<=10;i+=2){
+    const s=i/10;
+    ctx.fillText((s).toFixed(1), sx(s), pad.t+gh+16);
+  }
+  // RPM label row
+  ctx.fillStyle='#374151'; ctx.font='9px JetBrains Mono';
+  for(let i=0;i<=10;i+=2){
+    const s=i/10;
+    const rpm=Math.round(NS_RPM*(1-s));
+    ctx.fillText(rpm, sx(s), pad.t+gh+30);
+  }
+  ctx.fillStyle='#6b7280'; ctx.font='10px JetBrains Mono';
+  ctx.fillText('Slip (s)', pad.l+gw/2, pad.t+gh+44);
+
+  ctx.textAlign='right';
+  for(let i=0;i<=6;i++){
+    const t=maxT/6*i;
+    ctx.fillText(t.toFixed(0), pad.l-8, ty(t)+3);
+  }
+  ctx.save(); ctx.translate(14,pad.t+gh/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center'; ctx.fillText('Torque (N·m)',0,0); ctx.restore();
+
+  // s_max line
+  const smx=sx(sm);
+  ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(124,58,237,0.5)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(smx,pad.t); ctx.lineTo(smx,pad.t+gh); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // T_max horizontal
+  ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(245,158,11,0.4)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,ty(tm)); ctx.lineTo(smx,ty(tm)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Operating slip line (from problem)
+  const sop_x=sx(p.sop);
+  ctx.setLineDash([3,3]); ctx.strokeStyle='rgba(0,212,255,0.3)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(sop_x,pad.t); ctx.lineTo(sop_x,pad.t+gh); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Region labels
+  ctx.font='9px JetBrains Mono'; ctx.textAlign='center';
+  ctx.fillStyle='rgba(239,68,68,0.5)';
+  ctx.fillText('UNSTABLE', pad.l+(smx-pad.l)/2, pad.t+14);
+  ctx.fillStyle='rgba(16,185,129,0.5)';
+  ctx.fillText('STABLE', smx+(pad.l+gw-smx)/2, pad.t+14);
+
+  // MAIN CURVE — glow
+  ctx.save(); ctx.shadowColor='#00d4ff'; ctx.shadowBlur=10;
+  ctx.beginPath(); ctx.strokeStyle='rgba(0,212,255,0.25)'; ctx.lineWidth=7;
+  slips.forEach((s,i)=>{ i===0?ctx.moveTo(sx(s),ty(torques[i])):ctx.lineTo(sx(s),ty(torques[i])); });
+  ctx.stroke(); ctx.restore();
+
+  // MAIN CURVE
+  ctx.beginPath(); ctx.strokeStyle='#00d4ff'; ctx.lineWidth=2.5;
+  slips.forEach((s,i)=>{ i===0?ctx.moveTo(sx(s),ty(torques[i])):ctx.lineTo(sx(s),ty(torques[i])); });
+  ctx.stroke();
+
+  // Trail
+  if(trailPts.length>1){
+    ctx.beginPath(); ctx.strokeStyle='rgba(245,158,11,0.5)'; ctx.lineWidth=2;
+    trailPts.forEach((pt,i)=>{ i===0?ctx.moveTo(sx(pt.s),ty(pt.t)):ctx.lineTo(sx(pt.s),ty(pt.t)); });
+    ctx.stroke();
+  }
+
+  // Key points
+  function dot(s,t,color,r=6){
+    ctx.save(); ctx.shadowColor=color; ctx.shadowBlur=12;
+    ctx.fillStyle=color; ctx.beginPath(); ctx.arc(sx(s),ty(t),r,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  dot(sm,tm,'#f59e0b');
+  dot(1,ts,'#10b981');
+  dot(0,0,'#6b7280',4);
+
+  // Labels for key points
+  ctx.font='bold 10px JetBrains Mono'; ctx.textAlign='left';
+  ctx.fillStyle='#f59e0b';
+  ctx.fillText(`T_max=${tm.toFixed(1)}N·m`, smx+6, ty(tm)-6);
+  ctx.fillStyle='#10b981';
+  ctx.fillText(`T_start=${ts.toFixed(1)}N·m`, sx(1)+4, ty(ts)-6);
+
+  // s_max label
+  ctx.fillStyle='#7c3aed'; ctx.textAlign='center';
+  ctx.fillText(`s_max=${sm.toFixed(3)}`, smx, pad.t+gh+44);
+
+  // Operating point label (from problem)
+  const top=Tind(p.sop,p);
+  dot(p.sop,top,'rgba(0,212,255,0.6)',4);
+  ctx.fillStyle='rgba(0,212,255,0.7)'; ctx.textAlign='left';
+  ctx.fillText(`s_op=${p.sop}`, sop_x+6, ty(top)-6);
+
+  // Chart title
+  ctx.fillStyle='#374151'; ctx.font='bold 11px Syne'; ctx.textAlign='center';
+  ctx.fillText('INDUCTION MOTOR — TORQUE vs SLIP / SPEED', pad.l+gw/2, 26);
+
+  // Dual X-axis label
+  ctx.fillStyle='#374151'; ctx.font='9px JetBrains Mono';
+  ctx.fillText(`[Speed: 0 → ${NS_RPM} RPM →]`, pad.l+gw/2, pad.t+gh+38);
+
+  // LIVE OPERATING POINT
+  if(running){
+    const s=currentSlip, t=Tind(s,p);
+    const ox=sx(s), oy=ty(t);
+    ctx.save(); ctx.shadowColor='#f59e0b'; ctx.shadowBlur=20;
+    ctx.fillStyle='#f59e0b'; ctx.beginPath(); ctx.arc(ox,oy,9,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='#07090f'; ctx.font='bold 9px JetBrains Mono'; ctx.textAlign='center';
+    ctx.fillText('●',ox,oy+3);
+    ctx.setLineDash([2,3]); ctx.strokeStyle='rgba(245,158,11,0.3)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(pad.l,oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox,pad.t+gh); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+// ─── MOTOR ANIMATION ──────────────────────────────────────────────────────────
+const mcan=document.getElementById('motorCanvas');
+const mctx=mcan.getContext('2d');
+
+function drawMotor(speed){
+  const ctx=mctx, W=mcan.width, H=mcan.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#07090f'; ctx.fillRect(0,0,W,H);
+
+  const mx=72, my=H/2, mr=40;
+
+  // Stator
+  const sg=ctx.createRadialGradient(mx,my,mr-8,mx,my,mr+4);
+  sg.addColorStop(0,'#1e3a5f'); sg.addColorStop(1,'#0a1628');
+  ctx.fillStyle=sg; ctx.strokeStyle='#1d4ed8'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // Stator windings
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3+Math.PI/6;
+    const wx=mx+(mr-6)*Math.cos(a), wy=my+(mr-6)*Math.sin(a);
+    ctx.fillStyle=i%2===0?'#f87171':'#60a5fa';
+    ctx.beginPath(); ctx.arc(wx,wy,4,0,Math.PI*2); ctx.fill();
+  }
+
+  // Rotor
+  ctx.save(); ctx.translate(mx,my); ctx.rotate(rotorAngle);
+  const rg=ctx.createRadialGradient(0,0,0,0,0,22);
+  rg.addColorStop(0,'#1e3a5f'); rg.addColorStop(1,'#0a1628');
+  ctx.fillStyle=rg; ctx.strokeStyle='#7c3aed'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    ctx.strokeStyle='rgba(124,58,237,0.6)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(4*Math.cos(a),4*Math.sin(a));
+    ctx.lineTo(20*Math.cos(a),20*Math.sin(a)); ctx.stroke();
+  }
+  ctx.fillStyle='#00d4ff';
+  ctx.beginPath(); ctx.arc(0,0,4,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  // Shaft
+  const shaftGrad=ctx.createLinearGradient(mx+mr,my-4,mx+mr,my+4);
+  shaftGrad.addColorStop(0,'#9ca3af'); shaftGrad.addColorStop(1,'#374151');
+  ctx.fillStyle=shaftGrad; ctx.fillRect(mx+mr-2,my-4,28,8);
+
+  // Coupling
+  ctx.fillStyle='#4b5563'; ctx.beginPath(); ctx.arc(mx+mr+26,my,9,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#374151'; ctx.beginPath(); ctx.arc(mx+mr+26,my,5,0,Math.PI*2); ctx.fill();
+
+  // Pump casing
+  const px=mx+mr+62, py=my;
+  const pg=ctx.createRadialGradient(px,py,10,px,py,32);
+  pg.addColorStop(0,'#0e4a6b'); pg.addColorStop(1,'#061a2b');
+  ctx.fillStyle=pg; ctx.strokeStyle='#0ea5e9'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(px,py,30,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // Impeller
+  ctx.save(); ctx.translate(px,py); ctx.rotate(pumpAngle);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2;
+    ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(4*Math.cos(a),4*Math.sin(a));
+    ctx.quadraticCurveTo(18*Math.cos(a+0.5),18*Math.sin(a+0.5),22*Math.cos(a+0.8),22*Math.sin(a+0.8));
+    ctx.stroke();
+  }
+  ctx.fillStyle='#0284c7'; ctx.beginPath(); ctx.arc(0,0,5,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  // Water flow
+  if(speed>0.05){
+    const fa=Math.min(speed*2,0.9);
+    arw(ctx,px,py-48,px,py-31,`rgba(56,189,248,${fa})`);
+    arw(ctx,px+31,py,px+58,py,`rgba(56,189,248,${fa})`);
+    const t=Date.now()/400;
+    for(let i=0;i<3;i++){
+      const fx=px+59+((t*30+i*20)%35);
+      if(fx<W-4){ ctx.fillStyle=`rgba(56,189,248,${fa})`; ctx.beginPath(); ctx.arc(fx,py,2.5,0,Math.PI*2); ctx.fill(); }
+    }
+  }
+
+  // Labels
+  ctx.fillStyle='#374151'; ctx.font='9px JetBrains Mono'; ctx.textAlign='center';
+  ctx.fillText('MOTOR',mx,my+mr+14);
+  ctx.fillText('PUMP',px,py+mr+14);
+
+  // Speed indicator
+  const rpm=Math.round(NS_RPM*(1-currentSlip));
+  ctx.fillStyle=running?'#10b981':'#4b5563'; ctx.font='bold 9px JetBrains Mono';
+  ctx.textAlign='right'; ctx.fillText(`${rpm} RPM`,W-6,12);
+}
+
+function arw(ctx,x1,y1,x2,y2,color){
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const a=Math.atan2(y2-y1,x2-x1);
+  ctx.beginPath(); ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-7*Math.cos(a-0.4),y2-7*Math.sin(a-0.4));
+  ctx.lineTo(x2-7*Math.cos(a+0.4),y2-7*Math.sin(a+0.4));
+  ctx.closePath(); ctx.fill();
+}
+
+// ─── Controls ─────────────────────────────────────────────────────────────────
+function startMotor(){
+  if(running) return;
+  running=true; trailPts=[];
+  currentSlip=0.95; targetSlip=P().sop;
+  document.getElementById('loadSlider').disabled=false;
+  document.getElementById('loadSlider').value=0;
+  document.getElementById('stateDot').classList.add('on');
+  document.getElementById('stateTxt').textContent='Running — Accelerating...';
+  loop();
+}
+function stopMotor(){
+  running=false; if(animFrame) cancelAnimationFrame(animFrame);
+  currentSlip=0; trailPts=[];
+  document.getElementById('loadSlider').disabled=true;
+  document.getElementById('loadSlider').value=0;
+  document.getElementById('stateDot').classList.remove('on');
+  document.getElementById('stateTxt').textContent='Stopped — Press ▶ Start';
+  updateMetrics(); drawChart(); drawMotor(0);
+}
+
+function updateLoad(val){
+  const load=parseFloat(val), p=P(), sm=Smax(p);
+  if(load<0.05) targetSlip=0.001;
+  else if(load<=0.85) targetSlip=load*sm*1.1;
+  else targetSlip=sm+(load-0.85)*(1-sm)/0.15;
+  targetSlip=Math.max(0.001,Math.min(0.998,targetSlip));
+
+  let info='';
+  if(load<0.05) info='<b>No Load:</b> Near sync speed. Slip≈0. Pump barely primed.';
+  else if(targetSlip<sm*0.6) info='<b>Light Load:</b> Stable region. Efficient operation. Pump moving water.';
+  else if(targetSlip<sm) info='<b>Full Load:</b> Approaching T_max. Pump at rated flow.';
+  else if(Math.abs(targetSlip-sm)<0.03) info='<b>⚠ Pull-out Torque:</b> s≈s_max. Motor near stall boundary!';
+  else if(targetSlip<0.7) info='<b>⚠ Unstable Region:</b> Load > T_max. Motor decelerating rapidly!';
+  else info='<b>🔴 Blocked Rotor:</b> s≈1. Rotor stalled. High current — danger!';
+  document.getElementById('loadInfo').innerHTML=info;
+}
+
+let lastTrail=0;
+function loop(){
+  if(!running) return;
+  const p=P();
+  currentSlip+=(targetSlip-currentSlip)*0.04;
+  currentSlip=Math.max(0.001,Math.min(0.998,currentSlip));
+  const wr=(1-currentSlip)*WS;
+  rotorAngle+=wr*0.003; pumpAngle+=wr*0.002;
+  const now=Date.now();
+  if(now-lastTrail>80){
+    trailPts.push({s:currentSlip,t:Tind(currentSlip,p)});
+    if(trailPts.length>100) trailPts.shift();
+    lastTrail=now;
+  }
+  drawMotor(1-currentSlip);
+  drawChart();
+  updateMetrics();
+  animFrame=requestAnimationFrame(loop);
+}
+
+function updateMetrics(){
+  const p=P();
+  if(!running){
+    ['ms','mspd','mtq','mil','mpo','meff','mreg'].forEach(id=>document.getElementById(id).textContent='—');
+    return;
+  }
+  const s=currentSlip, t=Tind(s,p);
+  const wr=(1-s)*WS, rpm=(1-s)*NS_RPM;
+  const i2=I2phasor(s,p);
+  const Pag=t*WS, Pconv=(1-s)*Pag, Pout=Pconv-p.Pm-p.Pc;
+  const Pin=3*i2.mag**2*(p.R1+p.R2/s)+p.Pc;
+  const eta=Pin>0?Pout/Pin*100:0;
+  const il_im=i2.im-p.Iphi;
+  const iline=Math.sqrt(i2.re**2+il_im**2);
+  const sm=Smax(p);
+  document.getElementById('ms').textContent=s.toFixed(4);
+  document.getElementById('mspd').textContent=rpm.toFixed(0);
+  document.getElementById('mtq').textContent=t.toFixed(2);
+  document.getElementById('mil').textContent=iline.toFixed(2);
+  document.getElementById('mpo').textContent=(Pout/1000).toFixed(3);
+  document.getElementById('meff').textContent=eta.toFixed(1);
+  let reg=''; 
+  if(s<0.01) reg='No Load';
+  else if(s<sm*0.7) reg='✅ Stable';
+  else if(s<sm) reg='⚡ Near T_max';
+  else if(s<sm+0.05) reg='⚠ Pull-out';
+  else reg='🔴 Unstable';
+  document.getElementById('mreg').textContent=reg;
+
+  // Update state text
+  if(Math.abs(currentSlip-targetSlip)<0.001)
+    document.getElementById('stateTxt').textContent=`Running — ${reg} | s=${s.toFixed(4)}`;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  bindSliders();
+  computeSolutions();
+  resizeChart();
+  drawMotor(0);
+});
+window.addEventListener('resize',resizeChart);
+// Open first card
+document.getElementById('sol_a').classList.add('open');
+</script>
+</body>
+</html>

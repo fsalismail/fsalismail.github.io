@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Induction Motor: Torque-Speed Characteristics</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #1e3a5f, #0f2744);
+    padding: 18px 30px;
+    border-bottom: 3px solid #c0392b;
+    display: flex; align-items: center; gap: 16px;
+  }
+  header h1 { font-size: 1.4rem; color: #fff; }
+  header span { font-size: 0.85rem; color: #94a3b8; }
+
+  .main { display: grid; grid-template-columns: 340px 1fr; gap: 0; height: calc(100vh - 70px); }
+
+  /* LEFT PANEL */
+  .left-panel { background: #1e293b; border-right: 1px solid #334155; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  .card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+  .card h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-bottom: 12px; }
+
+  .param-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .param-row label { font-size: 0.82rem; color: #94a3b8; }
+  .param-row .val { font-size: 0.82rem; color: #38bdf8; font-weight: bold; width: 48px; text-align: right; }
+
+  input[type=range] { width: 100%; accent-color: #3b82f6; margin: 4px 0; }
+
+  /* LOAD CONTROL */
+  .load-slider-wrap { position: relative; }
+  .load-label { font-size: 0.75rem; color: #94a3b8; margin-bottom: 4px; }
+  #loadSlider { width: 100%; height: 28px; accent-color: #f59e0b; cursor: pointer; }
+
+  /* MOTOR ANIMATION */
+  .motor-section { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #motorCanvas { border-radius: 8px; background: #060f1e; border: 1px solid #1e3a5f; }
+
+  .state-badge {
+    display: inline-block; padding: 4px 14px; border-radius: 20px;
+    font-size: 0.78rem; font-weight: bold; letter-spacing: 0.5px;
+  }
+
+  /* EQUATIONS */
+  .eq-box { background: #0a1628; border-left: 3px solid #3b82f6; border-radius: 6px; padding: 10px 14px; margin-bottom: 8px; }
+  .eq-box .eq-title { font-size: 0.72rem; color: #60a5fa; margin-bottom: 4px; font-weight: bold; }
+  .eq-box .eq-formula { font-size: 0.88rem; color: #e2e8f0; font-family: 'Courier New', monospace; line-height: 1.5; }
+  .eq-box .eq-result { font-size: 0.82rem; color: #34d399; margin-top: 4px; }
+
+  /* RIGHT: Chart area */
+  .right-panel { display: flex; flex-direction: column; gap: 0; background: #0f172a; }
+
+  .chart-wrap { flex: 1; padding: 20px 20px 0; position: relative; }
+  #chartCanvas { width: 100%; height: 100%; display: block; }
+
+  /* METRICS BAR */
+  .metrics-bar { display: flex; gap: 10px; padding: 14px 20px; background: #1e293b; border-top: 1px solid #334155; flex-wrap: wrap; }
+  .metric { flex: 1; min-width: 120px; background: #0f172a; border-radius: 8px; padding: 10px 14px; border: 1px solid #334155; }
+  .metric .m-label { font-size: 0.7rem; color: #64748b; margin-bottom: 4px; text-transform: uppercase; }
+  .metric .m-val { font-size: 1.1rem; font-weight: bold; }
+  .metric .m-unit { font-size: 0.7rem; color: #64748b; }
+
+  .m-torque { color: #f59e0b; }
+  .m-speed { color: #38bdf8; }
+  .m-slip { color: #a78bfa; }
+  .m-current { color: #f87171; }
+  .m-power { color: #34d399; }
+
+  /* PUMP ANIMATION */
+  .pump-section { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  #pumpCanvas { border-radius: 6px; }
+
+  .annotation { font-size: 0.72rem; color: #64748b; text-align: center; }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 8px; margin-top: 4px; }
+  .btn {
+    flex: 1; padding: 8px; border: none; border-radius: 6px; cursor: pointer;
+    font-size: 0.78rem; font-weight: bold; transition: all 0.2s;
+  }
+  .btn-start { background: #15803d; color: #fff; }
+  .btn-start:hover { background: #166534; }
+  .btn-stop { background: #991b1b; color: #fff; }
+  .btn-stop:hover { background: #7f1d1d; }
+  .btn-reset { background: #334155; color: #e2e8f0; }
+  .btn-reset:hover { background: #475569; }
+
+  .highlight { animation: pulse 0.6s ease-in-out; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .info-banner {
+    background: #1e3a5f; border: 1px solid #2563eb; border-radius: 8px;
+    padding: 10px 14px; font-size: 0.78rem; color: #93c5fd; line-height: 1.5;
+  }
+  .info-banner b { color: #60a5fa; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚡ Induction Motor — Torque-Speed Characteristics</h1>
+    <span>Interactive Educational Simulator with Water Pump Load</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+
+    <!-- Motor Parameters -->
+    <div class="card">
+      <h3>Motor Parameters</h3>
+      <div class="param-row"><label>V₁ (Phase Voltage)</label><span class="val" id="v1val">220V</span></div>
+      <input type="range" id="v1" min="100" max="240" value="220" step="5">
+
+      <div class="param-row"><label>R₁ (Stator Resistance)</label><span class="val" id="r1val">0.5Ω</span></div>
+      <input type="range" id="r1" min="0.1" max="2.0" value="0.5" step="0.1">
+
+      <div class="param-row"><label>R₂ (Rotor Resistance)</label><span class="val" id="r2val">0.3Ω</span></div>
+      <input type="range" id="r2" min="0.1" max="2.0" value="0.3" step="0.1">
+
+      <div class="param-row"><label>X₁ (Stator Reactance)</label><span class="val" id="x1val">1.0Ω</span></div>
+      <input type="range" id="x1" min="0.2" max="3.0" value="1.0" step="0.1">
+
+      <div class="param-row"><label>X₂ (Rotor Reactance)</label><span class="val" id="x2val">0.8Ω</span></div>
+      <input type="range" id="x2" min="0.2" max="3.0" value="0.8" step="0.1">
+
+      <div class="param-row"><label>ωs (Sync Speed)</label><span class="val" id="wsval">314</span></div>
+      <input type="range" id="ws" min="100" max="400" value="314" step="10">
+
+      <div class="btn-row">
+        <button class="btn btn-start" onclick="startMotor()">▶ Start</button>
+        <button class="btn btn-stop" onclick="stopMotor()">■ Stop</button>
+        <button class="btn btn-reset" onclick="resetAll()">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- Motor Animation -->
+    <div class="card motor-section">
+      <h3>Motor & Pump Visualizer</h3>
+      <canvas id="motorCanvas" width="280" height="130"></canvas>
+      <div id="stateBadge" class="state-badge" style="background:#1e3a5f;color:#60a5fa;">● Stopped</div>
+      <div class="annotation" id="motorAnnotation">Press ▶ Start to energize the motor</div>
+    </div>
+
+    <!-- Load Control -->
+    <div class="card">
+      <h3>🌊 Water Pump Load</h3>
+      <div class="load-label">Load Level (0 = No Load → 1 = Blocked Rotor)</div>
+      <input type="range" id="loadSlider" min="0" max="1" value="0" step="0.01" oninput="updateLoad(this.value)" disabled>
+      <div class="param-row" style="margin-top:8px"><label>Load Torque</label><span class="val" id="loadTorqueVal" style="color:#f59e0b">0 N·m</span></div>
+      <div class="info-banner" id="loadInfo">
+        <b>No Load:</b> Motor spins near synchronous speed. Slip ≈ 0. Very low current and torque.
+      </div>
+    </div>
+
+    <!-- Live Equations -->
+    <div class="card">
+      <h3>Live Equations</h3>
+      <div class="eq-box">
+        <div class="eq-title">Induced Torque</div>
+        <div class="eq-formula">T = 3V₁²R₂ / (sωs[(R₁+R₂/s)²+(X₁+X₂)²])</div>
+        <div class="eq-result" id="eq_tind">T_ind = — N·m</div>
+      </div>
+      <div class="eq-box">
+        <div class="eq-title">Slip at Max Torque</div>
+        <div class="eq-formula">s_max = R₂ / √(R₁²+(X₁+X₂)²)</div>
+        <div class="eq-result" id="eq_smax">s_max = —</div>
+      </div>
+      <div class="eq-box">
+        <div class="eq-title">Maximum Torque</div>
+        <div class="eq-formula">T_max = 3V₁² / (2ωs[R₁+√(R₁²+(X₁+X₂)²)])</div>
+        <div class="eq-result" id="eq_tmax">T_max = — N·m</div>
+      </div>
+      <div class="eq-box">
+        <div class="eq-title">Starting Torque (s=1)</div>
+        <div class="eq-formula">T_start = 3V₁²R₂ / (ωs[(R₁+R₂)²+(X₁+X₂)²])</div>
+        <div class="eq-result" id="eq_tstart">T_start = — N·m</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="chart-wrap">
+      <canvas id="chartCanvas"></canvas>
+    </div>
+    <div class="metrics-bar">
+      <div class="metric"><div class="m-label">Slip (s)</div><div class="m-val m-slip" id="m_slip">—</div></div>
+      <div class="metric"><div class="m-label">Speed (ωr)</div><div class="m-val m-speed" id="m_speed">—</div><div class="m-unit">rad/s</div></div>
+      <div class="metric"><div class="m-label">Torque</div><div class="m-val m-torque" id="m_torque">—</div><div class="m-unit">N·m</div></div>
+      <div class="metric"><div class="m-label">Rotor Current I₂</div><div class="m-val m-current" id="m_current">—</div><div class="m-unit">A</div></div>
+      <div class="metric"><div class="m-label">Output Power</div><div class="m-val m-power" id="m_power">—</div><div class="m-unit">W</div></div>
+      <div class="metric"><div class="m-label">Op. Region</div><div class="m-val" id="m_region" style="font-size:0.75rem;color:#a78bfa">—</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let running = false;
+let animFrame = null;
+let rotorAngle = 0;
+let pumpAngle = 0;
+let currentSlip = 0;
+let targetSlip = 0;
+let trailPoints = []; // points traced on chart
+let params = {};
+let chartW = 0, chartH = 0;
+
+// ─── Get params ──────────────────────────────────────────────────────────────
+function getParams() {
+  return {
+    V1: +document.getElementById('v1').value,
+    R1: +document.getElementById('r1').value,
+    R2: +document.getElementById('r2').value,
+    X1: +document.getElementById('x1').value,
+    X2: +document.getElementById('x2').value,
+    ws: +document.getElementById('ws').value,
+  };
+}
+
+function torque(s, p) {
+  if (Math.abs(s) < 1e-9) s = 1e-9;
+  const num = 3 * p.V1 * p.V1 * p.R2;
+  const denom = s * p.ws * ((p.R1 + p.R2/s)**2 + (p.X1+p.X2)**2);
+  return num / denom;
+}
+
+function smax(p) {
+  return p.R2 / Math.sqrt(p.R1**2 + (p.X1+p.X2)**2);
+}
+
+function tmax(p) {
+  return (3*p.V1**2) / (2*p.ws*(p.R1 + Math.sqrt(p.R1**2+(p.X1+p.X2)**2)));
+}
+
+function tstart(p) {
+  return (3*p.V1**2*p.R2) / (p.ws*((p.R1+p.R2)**2+(p.X1+p.X2)**2));
+}
+
+function rotorCurrent(s, p) {
+  if (Math.abs(s) < 1e-9) s = 1e-9;
+  return p.V1 / Math.sqrt((p.R1 + p.R2/s)**2 + (p.X1+p.X2)**2);
+}
+
+// ─── Sliders update ──────────────────────────────────────────────────────────
+function bindSliders() {
+  const ids = ['v1','r1','r2','x1','x2','ws'];
+  const units = {v1:'V',r1:'Ω',r2:'Ω',x1:'Ω',x2:'Ω',ws:''};
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    const valEl = document.getElementById(id+'val');
+    el.oninput = () => {
+      valEl.textContent = el.value + (units[id]||'');
+      drawChart();
+      updateEquations();
+    };
+  });
+}
+
+// ─── Chart Drawing ───────────────────────────────────────────────────────────
+const chartCanvas = document.getElementById('chartCanvas');
+const chartCtx = chartCanvas.getContext('2d');
+
+function resizeChart() {
+  const wrap = chartCanvas.parentElement;
+  chartCanvas.width = wrap.clientWidth - 0;
+  chartCanvas.height = wrap.clientHeight - 0;
+  chartW = chartCanvas.width;
+  chartH = chartCanvas.height;
+  drawChart();
+}
+
+function drawChart() {
+  const p = getParams();
+  const ctx = chartCtx;
+  const W = chartW, H = chartH;
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = '#060f1e';
+  ctx.fillRect(0,0,W,H);
+
+  const pad = {l:70, r:40, t:50, b:60};
+  const gw = W - pad.l - pad.r;
+  const gh = H - pad.t - pad.b;
+
+  // Grid
+  ctx.strokeStyle = '#1e3a5f';
+  ctx.lineWidth = 1;
+  const gridLines = 6;
+  for (let i=0; i<=gridLines; i++) {
+    const x = pad.l + (gw/gridLines)*i;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t+gh); ctx.stroke();
+    const y = pad.t + (gh/gridLines)*i;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l+gw, y); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t+gh); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t+gh); ctx.lineTo(pad.l+gw, pad.t+gh); ctx.stroke();
+
+  // Compute curve
+  const slips = [];
+  const torques = [];
+  const sm = smax(p);
+  const tm = tmax(p);
+  for (let i=0; i<=200; i++) {
+    const s = i/200;
+    slips.push(s);
+    torques.push(torque(s, p));
+  }
+  const maxT = Math.max(...torques)*1.15;
+
+  // Axis labels
+  ctx.fillStyle = '#64748b'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
+  // X axis: slip from 1 (left) to 0 (right)
+  for (let i=0; i<=10; i++) {
+    const s = i/10;
+    const x = pad.l + gw*(1-s); // slip=1 at left
+    ctx.fillText((1-i/10).toFixed(1), x, pad.t+gh+18);
+    // speed label below
+    const spd = ((1-(1-i/10)) * (p.ws/Math.PI*60)).toFixed(0); // rpm approx
+  }
+  ctx.fillText('Slip (s)', pad.l+gw/2, pad.t+gh+40);
+  ctx.textAlign = 'right';
+  for (let i=0; i<=6; i++) {
+    const t = (maxT/6)*i;
+    const y = pad.t+gh - gh*(t/maxT);
+    ctx.fillText(t.toFixed(1), pad.l-8, y+4);
+  }
+  ctx.save(); ctx.translate(16, pad.t+gh/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center'; ctx.fillText('Torque (N·m)', 0, 0);
+  ctx.restore();
+
+  // Chart title
+  ctx.fillStyle='#94a3b8'; ctx.font='bold 13px Segoe UI'; ctx.textAlign='center';
+  ctx.fillText('Torque-Speed Characteristics', pad.l+gw/2, 28);
+
+  // Regions background
+  const smX = pad.l + gw*(1-sm);
+  // Stable region (right of s_max) - light green tint
+  ctx.fillStyle = 'rgba(34,197,94,0.05)';
+  ctx.fillRect(smX, pad.t, pad.l+gw-smX, gh);
+  ctx.fillStyle = 'rgba(239,68,68,0.05)';
+  ctx.fillRect(pad.l, pad.t, smX-pad.l, gh);
+
+  // Draw main curve
+  ctx.beginPath(); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 3;
+  slips.forEach((s,i) => {
+    const x = pad.l + gw*(1-s);
+    const y = pad.t + gh - gh*(torques[i]/maxT);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  // Glow effect
+  ctx.save(); ctx.shadowColor='#3b82f6'; ctx.shadowBlur=8;
+  ctx.beginPath(); ctx.strokeStyle='rgba(59,130,246,0.3)'; ctx.lineWidth=6;
+  slips.forEach((s,i) => {
+    const x = pad.l + gw*(1-s);
+    const y = pad.t + gh - gh*(torques[i]/maxT);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke(); ctx.restore();
+
+  // Special points
+  const smXpos = pad.l + gw*(1-sm);
+  const smYpos = pad.t + gh - gh*(tm/maxT);
+  const ts = tstart(p);
+  const startX = pad.l; // s=1
+  const startY = pad.t + gh - gh*(ts/maxT);
+  const noLoadX = pad.l + gw; // s=0
+  const noLoadY = pad.t + gh;
+
+  // s_max vertical dashed
+  ctx.setLineDash([6,4]); ctx.strokeStyle='#a78bfa'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(smXpos, pad.t); ctx.lineTo(smXpos, pad.t+gh); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // T_max horizontal dashed
+  ctx.setLineDash([6,4]); ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l, smYpos); ctx.lineTo(smXpos, smYpos); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Labels
+  function labelPoint(x, y, label, color, ox=10, oy=-14) {
+    ctx.fillStyle=color; ctx.font='bold 11px Segoe UI'; ctx.textAlign='left';
+    ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fill();
+    ctx.fillText(label, x+ox, y+oy);
+  }
+  labelPoint(smXpos, smYpos, `T_max = ${tm.toFixed(1)} N·m`, '#f59e0b', 8, -10);
+  labelPoint(startX, startY, `T_start = ${ts.toFixed(1)} N·m`, '#34d399', 8, -10);
+
+  // s_max label
+  ctx.fillStyle='#a78bfa'; ctx.font='bold 11px Segoe UI'; ctx.textAlign='center';
+  ctx.fillText(`s_max = ${sm.toFixed(3)}`, smXpos, pad.t+gh+38);
+
+  // Region labels
+  ctx.font='10px Segoe UI';
+  ctx.fillStyle='rgba(239,68,68,0.7)'; ctx.textAlign='center';
+  ctx.fillText('Unstable Region', pad.l+(smXpos-pad.l)/2, pad.t+16);
+  ctx.fillStyle='rgba(34,197,94,0.7)';
+  ctx.fillText('Stable Operating Region', smXpos+(pad.l+gw-smXpos)/2, pad.t+16);
+
+  // ─── TRAIL: trace of operating point ──────────────────────────────────────
+  if (trailPoints.length > 1) {
+    ctx.beginPath(); ctx.strokeStyle='rgba(251,191,36,0.6)'; ctx.lineWidth=2;
+    trailPoints.forEach((pt, i) => {
+      const x = pad.l + gw*(1-pt.s);
+      const y = pad.t + gh - gh*(pt.t/maxT);
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  }
+
+  // ─── CURRENT OPERATING POINT ──────────────────────────────────────────────
+  if (running) {
+    const s = currentSlip;
+    const t = torque(s, p);
+    const ox = pad.l + gw*(1-s);
+    const oy = pad.t + gh - gh*(t/maxT);
+
+    ctx.save();
+    ctx.shadowColor='#f59e0b'; ctx.shadowBlur=20;
+    ctx.fillStyle='#f59e0b';
+    ctx.beginPath(); ctx.arc(ox,oy,9,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle='#fff'; ctx.font='bold 10px Segoe UI'; ctx.textAlign='center';
+    ctx.fillText('●', ox, oy+3.5);
+
+    // Crosshairs
+    ctx.setLineDash([3,3]); ctx.strokeStyle='rgba(245,158,11,0.4)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pad.l, oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, pad.t+gh); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Update equation panel
+  updateEquations();
+}
+
+// ─── Update equation display ──────────────────────────────────────────────────
+function updateEquations() {
+  const p = getParams();
+  const sm_ = smax(p);
+  const tm_ = tmax(p);
+  const ts_ = tstart(p);
+  document.getElementById('eq_smax').textContent = `s_max = ${sm_.toFixed(4)}`;
+  document.getElementById('eq_tmax').textContent = `T_max = ${tm_.toFixed(2)} N·m`;
+  document.getElementById('eq_tstart').textContent = `T_start = ${ts_.toFixed(2)} N·m`;
+
+  if (running) {
+    const t = torque(currentSlip, p);
+    document.getElementById('eq_tind').textContent = `T_ind = ${t.toFixed(2)} N·m  (s=${currentSlip.toFixed(3)})`;
+  } else {
+    document.getElementById('eq_tind').textContent = `T_ind = — N·m`;
+  }
+}
+
+// ─── Motor & Pump Animation ───────────────────────────────────────────────────
+const motorCanvas = document.getElementById('motorCanvas');
+const mCtx = motorCanvas.getContext('2d');
+
+function drawMotor(speed) {
+  const ctx = mCtx;
+  const W = motorCanvas.width, H = motorCanvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  ctx.fillStyle = '#060f1e'; ctx.fillRect(0,0,W,H);
+
+  // ── MOTOR BODY ──
+  const mx = 70, my = H/2, mr = 40;
+  ctx.save();
+  // Stator
+  ctx.fillStyle='#1e3a5f';
+  ctx.strokeStyle='#3b82f6'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // Windings
+  for (let i=0; i<6; i++) {
+    const angle = i*Math.PI/3;
+    const wx = mx + (mr-8)*Math.cos(angle);
+    const wy = my + (mr-8)*Math.sin(angle);
+    ctx.fillStyle='#f87171'; ctx.beginPath(); ctx.arc(wx,wy,5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#60a5fa'; ctx.beginPath(); ctx.arc(wx+1,wy+1,3,0,Math.PI*2); ctx.fill();
+  }
+
+  // Rotor (rotates)
+  ctx.save(); ctx.translate(mx,my); ctx.rotate(rotorAngle);
+  ctx.fillStyle='#0f2744'; ctx.strokeStyle='#a78bfa'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  // rotor bars
+  for (let i=0; i<8; i++) {
+    const a = i*Math.PI/4;
+    ctx.strokeStyle='#a78bfa'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(5*Math.cos(a),5*Math.sin(a));
+    ctx.lineTo(20*Math.cos(a),20*Math.sin(a)); ctx.stroke();
+  }
+  // center
+  ctx.fillStyle='#60a5fa'; ctx.beginPath(); ctx.arc(0,0,4,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  // Shaft
+  ctx.fillStyle='#94a3b8';
+  ctx.fillRect(mx+mr-2, my-4, 26, 8);
+
+  // ── COUPLING ──
+  ctx.fillStyle='#475569';
+  ctx.beginPath(); ctx.arc(mx+mr+24, my, 8, 0, Math.PI*2); ctx.fill();
+
+  // ── WATER PUMP ──
+  const px = mx+mr+56, py = my;
+  // Pump casing
+  ctx.fillStyle='#1e4d6b'; ctx.strokeStyle='#0ea5e9'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(px,py,30,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // Impeller (rotates with motor)
+  ctx.save(); ctx.translate(px,py); ctx.rotate(pumpAngle);
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2.5;
+  for (let i=0; i<4; i++) {
+    const a = i*Math.PI/2;
+    ctx.beginPath();
+    ctx.moveTo(4*Math.cos(a),4*Math.sin(a));
+    const cx1=18*Math.cos(a+0.5), cy1=18*Math.sin(a+0.5);
+    ctx.quadraticCurveTo(cx1,cy1,22*Math.cos(a+0.8),22*Math.sin(a+0.8));
+    ctx.stroke();
+  }
+  ctx.fillStyle='#0284c7'; ctx.beginPath(); ctx.arc(0,0,5,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  // Water flow arrows (animated, depend on speed)
+  if (speed > 0.05) {
+    const flowAlpha = Math.min(speed*2, 0.9);
+    // Inlet (top of pump)
+    drawArrow(ctx, px, py-48, px, py-31, `rgba(56,189,248,${flowAlpha})`);
+    // Outlet (right of pump)
+    drawArrow(ctx, px+31, py, px+55, py, `rgba(56,189,248,${flowAlpha})`);
+    // Outlet pipe
+    ctx.strokeStyle=`rgba(14,165,233,${flowAlpha*0.7})`;
+    ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(px+55,py); ctx.lineTo(px+80,py);
+    if(px+80 < W) ctx.stroke();
+    // water droplets
+    const t = Date.now()/400;
+    for(let i=0;i<3;i++){
+      const fx = px+56+((t*30+i*20)%40);
+      if(fx<W-6) {
+        ctx.fillStyle=`rgba(56,189,248,${flowAlpha})`;
+        ctx.beginPath(); ctx.arc(fx,py,3,0,Math.PI*2); ctx.fill();
+      }
+    }
+  }
+
+  ctx.restore();
+
+  // Labels
+  ctx.fillStyle='#64748b'; ctx.font='10px Segoe UI'; ctx.textAlign='center';
+  ctx.fillText('Motor', mx, my+mr+14);
+  ctx.fillText('Pump', px, py+mr+14);
+}
+
+function drawArrow(ctx, x1,y1,x2,y2,color) {
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const angle=Math.atan2(y2-y1,x2-x1);
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-8*Math.cos(angle-0.4), y2-8*Math.sin(angle-0.4));
+  ctx.lineTo(x2-8*Math.cos(angle+0.4), y2-8*Math.sin(angle+0.4));
+  ctx.closePath(); ctx.fill();
+}
+
+// ─── Controls ─────────────────────────────────────────────────────────────────
+function startMotor() {
+  if (running) return;
+  running = true;
+  trailPoints = [];
+  currentSlip = 0.98; // start at near blocked rotor
+  document.getElementById('loadSlider').disabled = false;
+  document.getElementById('loadSlider').value = 0;
+  document.getElementById('stateBadge').style.background='#14532d';
+  document.getElementById('stateBadge').style.color='#4ade80';
+  document.getElementById('stateBadge').textContent='● Running';
+  document.getElementById('motorAnnotation').textContent='Motor starting up... Slip decreasing';
+  loop();
+}
+
+function stopMotor() {
+  running = false;
+  if (animFrame) cancelAnimationFrame(animFrame);
+  currentSlip = 0;
+  trailPoints = [];
+  document.getElementById('loadSlider').disabled = true;
+  document.getElementById('loadSlider').value = 0;
+  document.getElementById('stateBadge').style.background='#1e3a5f';
+  document.getElementById('stateBadge').style.color='#60a5fa';
+  document.getElementById('stateBadge').textContent='● Stopped';
+  document.getElementById('motorAnnotation').textContent='Press ▶ Start to energize the motor';
+  updateMetrics();
+  drawChart();
+  drawMotor(0);
+}
+
+function resetAll() {
+  stopMotor();
+  document.getElementById('v1').value=220; document.getElementById('v1val').textContent='220V';
+  document.getElementById('r1').value=0.5; document.getElementById('r1val').textContent='0.5Ω';
+  document.getElementById('r2').value=0.3; document.getElementById('r2val').textContent='0.3Ω';
+  document.getElementById('x1').value=1.0; document.getElementById('x1val').textContent='1.0Ω';
+  document.getElementById('x2').value=0.8; document.getElementById('x2val').textContent='0.8Ω';
+  document.getElementById('ws').value=314; document.getElementById('wsval').textContent='314';
+  drawChart(); updateEquations();
+}
+
+function updateLoad(val) {
+  const load = parseFloat(val);
+  const p = getParams();
+  const sm = smax(p);
+  // Load maps: 0 → slip near 0 (no load), 1 → slip = 1 (blocked)
+  // Operating in stable region: slip from ~0.001 to s_max for normal, beyond for overload
+  if (load <= 0.85) {
+    targetSlip = load * sm * 1.1; // within stable region
+  } else {
+    // Approaching and past s_max (unstable / blocked rotor)
+    targetSlip = sm + (load - 0.85) * (1 - sm) / 0.15;
+  }
+  targetSlip = Math.max(0.001, Math.min(0.999, targetSlip));
+
+  // Load torque display
+  const lt = torque(targetSlip, p);
+  document.getElementById('loadTorqueVal').textContent = lt.toFixed(1) + ' N·m';
+
+  // Info banner
+  let info = '';
+  const sm_ = smax(p);
+  if (load < 0.05) {
+    info = '<b>No Load:</b> Motor spins near synchronous speed. Slip ≈ 0. Very low current and torque.';
+  } else if (targetSlip < sm_*0.5) {
+    info = '<b>Light Load:</b> Motor in stable zone. Small slip, efficient operation. Pump moves water slowly.';
+  } else if (targetSlip < sm_) {
+    info = '<b>Full Load:</b> Operating near peak efficiency. Approaching maximum torque point.';
+  } else if (Math.abs(targetSlip - sm_) < 0.02) {
+    info = '<b>⚠ Maximum Torque (Pull-out):</b> s = s_max. If load increases further, motor enters unstable region!';
+  } else if (targetSlip < 0.8) {
+    info = '<b>⚠ Unstable Region:</b> Load exceeds T_max. Motor may stall. Current increases dangerously!';
+  } else {
+    info = '<b>🔴 Blocked Rotor / Stall:</b> s ≈ 1. Rotor stopped. Maximum current flows. Motor will overheat!';
+  }
+  document.getElementById('loadInfo').innerHTML = info;
+}
+
+// ─── Main Loop ────────────────────────────────────────────────────────────────
+let lastTrailTime = 0;
+function loop() {
+  if (!running) return;
+  const p = getParams();
+
+  // Smoothly approach target slip
+  const diff = targetSlip - currentSlip;
+  currentSlip += diff * 0.04;
+  currentSlip = Math.max(0.001, Math.min(0.999, currentSlip));
+
+  // Rotor speed ~ (1-s)*ws
+  const rotorSpeed = (1 - currentSlip) * p.ws;
+  rotorAngle += rotorSpeed * 0.003;
+  pumpAngle += rotorSpeed * 0.002;
+
+  // Trail recording
+  const now = Date.now();
+  if (now - lastTrailTime > 80) {
+    const t = torque(currentSlip, p);
+    trailPoints.push({s: currentSlip, t});
+    if (trailPoints.length > 120) trailPoints.shift();
+    lastTrailTime = now;
+  }
+
+  drawMotor(1 - currentSlip);
+  drawChart();
+  updateMetrics();
+
+  animFrame = requestAnimationFrame(loop);
+}
+
+function updateMetrics() {
+  const p = getParams();
+  if (!running) {
+    ['m_slip','m_speed','m_torque','m_current','m_power','m_region'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    return;
+  }
+  const s = currentSlip;
+  const t = torque(s, p);
+  const wr = (1-s)*p.ws;
+  const i2 = rotorCurrent(s, p);
+  const pw = t*wr;
+  const sm_ = smax(p);
+
+  document.getElementById('m_slip').textContent = s.toFixed(4);
+  document.getElementById('m_speed').textContent = wr.toFixed(1);
+  document.getElementById('m_torque').textContent = t.toFixed(2);
+  document.getElementById('m_current').textContent = i2.toFixed(2);
+  document.getElementById('m_power').textContent = pw.toFixed(1);
+
+  let region = '';
+  if (s < 0.01) region = 'No Load';
+  else if (s < sm_*0.7) region = '✅ Stable';
+  else if (s < sm_) region = '⚡ Near T_max';
+  else if (s < sm_+0.05) region = '⚠ Pull-out!';
+  else region = '🔴 Unstable';
+  document.getElementById('m_region').textContent = region;
+
+  // Motor annotation
+  const annot = document.getElementById('motorAnnotation');
+  if (s < 0.02) annot.textContent = 'No load: near synchronous speed, pump barely moving';
+  else if (s < sm_*0.5) annot.textContent = `Slip = ${(s*100).toFixed(1)}% — Stable operation, pump running`;
+  else if (s < sm_) annot.textContent = `Approaching T_max (s_max = ${sm_.toFixed(3)})`;
+  else if (s < 0.8) annot.textContent = '⚠ Unstable region! Torque dropping, motor may stall!';
+  else annot.textContent = '🔴 Stall/Blocked rotor — rotor nearly stopped!';
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  bindSliders();
+  resizeChart();
+  drawMotor(0);
+  updateEquations();
+});
+
+window.addEventListener('resize', resizeChart);
+</script>
+</body>
+</html>

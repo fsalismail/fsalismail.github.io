@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IM Starting Methods — Interactive Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07090f; --bg2:#0d1117; --bg3:#111827;
+  --panel:#0a0e18; --border:#1f2937; --border2:#263040;
+  --accent:#00d4ff; --accent2:#ff6b35; --accent3:#7c3aed;
+  --green:#10b981; --yellow:#f59e0b; --red:#ef4444;
+  --purple:#a855f7; --pink:#ec4899; --teal:#14b8a6;
+  --text:#e2e8f0; --muted:#64748b;
+  --mono:'JetBrains Mono',monospace; --sans:'Syne',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(90deg,#07090f,#0d1624,#07090f);border-bottom:1px solid var(--border2);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.hdr-left h1{font-size:1.05rem;font-weight:800;color:#fff;}
+.hdr-left h1 span{color:var(--accent);}
+.hdr-left p{font-size:0.65rem;color:var(--muted);font-family:var(--mono);margin-top:2px;}
+.hdr-tabs{display:flex;gap:4px;}
+.tab-btn{padding:7px 16px;border:1px solid var(--border2);background:var(--panel);color:var(--muted);border-radius:6px;cursor:pointer;font-size:0.72rem;font-weight:700;font-family:var(--mono);transition:all 0.2s;letter-spacing:0.5px;}
+.tab-btn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+.tab-btn:hover:not(.active){border-color:var(--accent);color:var(--accent);}
+
+/* ── LAYOUT ── */
+.app{display:flex;flex-direction:column;height:100vh;}
+.content{flex:1;overflow:hidden;display:grid;grid-template-columns:310px 1fr 290px;gap:0;}
+
+/* ── PANELS ── */
+.lpanel,.rpanel{background:var(--panel);overflow-y:auto;padding:14px;}
+.lpanel{border-right:1px solid var(--border);}
+.rpanel{border-left:1px solid var(--border);}
+.cpanel{display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border2);}
+
+/* ── SECTION TITLE ── */
+.stitle{font-size:0.6rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);font-family:var(--mono);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.stitle::after{content:'';flex:1;height:1px;background:var(--border);}
+.sec{margin-bottom:14px;}
+
+/* ── CARDS ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;}
+.card-accent{border-color:rgba(0,212,255,0.3);}
+
+/* ── SLIDERS ── */
+.prw{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.prw label{font-size:0.71rem;color:#94a3b8;font-family:var(--mono);}
+.prw .pv{font-size:0.71rem;font-family:var(--mono);font-weight:700;min-width:64px;text-align:right;}
+input[type=range]{width:100%;height:3px;margin:2px 0 8px;cursor:pointer;}
+
+/* ── METRICS ── */
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;}
+.mbox{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:8px 10px;}
+.mbox .ml{font-size:0.58rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-family:var(--mono);margin-bottom:2px;}
+.mbox .mv{font-size:1.0rem;font-weight:700;font-family:var(--mono);}
+.mbox .mu{font-size:0.58rem;color:var(--muted);}
+.mbox.wide{grid-column:1/-1;}
+
+/* ── CONCEPT PANEL ── */
+.concept-card{background:var(--bg2);border-radius:8px;padding:12px;margin-bottom:8px;border-left:3px solid var(--accent);}
+.concept-card.m1{border-color:#f59e0b;}
+.concept-card.m2{border-color:#10b981;}
+.concept-card.m3{border-color:#a855f7;}
+.concept-title{font-size:0.72rem;font-weight:700;font-family:var(--mono);margin-bottom:6px;}
+.concept-text{font-size:0.67rem;color:#94a3b8;line-height:1.6;}
+.concept-text b{color:var(--text);}
+.concept-formula{background:rgba(0,212,255,0.06);border-left:2px solid var(--accent);padding:4px 8px;margin:5px 0;font-family:var(--mono);font-size:0.66rem;color:#cbd5e1;border-radius:0 4px 4px 0;}
+.concept-formula.m1{border-color:#f59e0b;}
+.concept-formula.m2{border-color:#10b981;}
+.concept-formula.m3{border-color:#a855f7;}
+
+/* ── WARNING BOX ── */
+.warn-box{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:6px;padding:8px 10px;font-size:0.67rem;color:#fca5a5;margin-bottom:8px;line-height:1.5;}
+.warn-box b{color:var(--red);}
+.note-box{background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:6px;padding:8px 10px;font-size:0.67rem;color:#fcd34d;margin-bottom:8px;line-height:1.5;}
+.note-box b{color:var(--yellow);}
+.ok-box{background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:6px;padding:8px 10px;font-size:0.67rem;color:#6ee7b7;margin-bottom:8px;line-height:1.5;}
+
+/* ── CHART AREA ── */
+.chart-wrap{flex:1;padding:12px;position:relative;min-height:0;}
+#mainCanvas{width:100%;height:100%;display:block;}
+
+/* ── BOTTOM STRIP ── */
+.strip{display:flex;gap:6px;padding:8px 12px;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0;}
+.strip-m{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 10px;text-align:center;}
+.strip-m .sl{font-size:0.55rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-family:var(--mono);}
+.strip-m .sv{font-size:0.85rem;font-weight:700;font-family:var(--mono);}
+
+/* ── SCHEMATIC AREA ── */
+.schem-wrap{padding:10px 12px;border-top:1px solid var(--border);flex-shrink:0;height:130px;}
+#schemCanvas{width:100%;height:100%;display:block;}
+
+/* ── BUTTON ── */
+.btn-row{display:flex;gap:6px;margin-bottom:8px;}
+.btn{flex:1;padding:7px;border:none;border-radius:6px;font-size:0.7rem;font-weight:700;font-family:var(--mono);cursor:pointer;transition:all 0.15s;}
+.btn-start{background:linear-gradient(135deg,#065f46,#059669);color:#fff;}
+.btn-stop{background:linear-gradient(135deg,#7f1d1d,#991b1b);color:#fff;}
+.btn-rst{background:var(--border);color:#94a3b8;}
+
+/* ── COMPARISON TABLE ── */
+.cmp-table{width:100%;border-collapse:collapse;font-size:0.64rem;font-family:var(--mono);}
+.cmp-table th{background:var(--bg3);color:var(--muted);padding:5px 8px;text-align:left;font-weight:600;border-bottom:1px solid var(--border);}
+.cmp-table td{padding:5px 8px;border-bottom:1px solid var(--border);color:#94a3b8;vertical-align:top;}
+.cmp-table tr:last-child td{border-bottom:none;}
+.cmp-table td:first-child{color:var(--text);font-weight:600;}
+.badge{display:inline-block;padding:1px 6px;border-radius:10px;font-size:0.6rem;font-weight:700;}
+.badge-r{background:rgba(239,68,68,0.15);color:var(--red);}
+.badge-g{background:rgba(16,185,129,0.15);color:var(--green);}
+.badge-y{background:rgba(245,158,11,0.15);color:var(--yellow);}
+
+/* ── PHASE INDICATOR ── */
+.phase-badge{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;margin-bottom:6px;font-size:0.68rem;font-family:var(--mono);font-weight:700;}
+.phase-dot{width:8px;height:8px;border-radius:50%;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-left">
+    <h1>⚡ Induction Motor <span>Starting Methods</span> — Interactive Simulator</h1>
+    <p>460-V · 50-hp · 60-Hz · 4-pole  |  Compare current, torque & transition across all three methods</p>
+  </div>
+  <div class="hdr-tabs">
+    <button class="tab-btn active" onclick="switchMethod(1)" id="tab1">① Autotransformer</button>
+    <button class="tab-btn" onclick="switchMethod(2)" id="tab2">② Star–Delta</button>
+    <button class="tab-btn" onclick="switchMethod(3)" id="tab3">③ Solid-State</button>
+    <button class="tab-btn" onclick="switchMethod(0)" id="tab0">⊕ Compare All</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content">
+
+<!-- ═══ LEFT PANEL ═══ -->
+<div class="lpanel" id="leftPanel">
+  <!-- filled by JS -->
+</div>
+
+<!-- ═══ CENTER PANEL ═══ -->
+<div class="cpanel">
+  <div class="chart-wrap">
+    <canvas id="mainCanvas"></canvas>
+  </div>
+  <div class="strip" id="metricStrip"></div>
+  <div class="schem-wrap">
+    <canvas id="schemCanvas"></canvas>
+  </div>
+</div>
+
+<!-- ═══ RIGHT PANEL ═══ -->
+<div class="rpanel" id="rightPanel">
+  <!-- filled by JS -->
+</div>
+
+</div><!-- /content -->
+</div><!-- /app -->
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  MOTOR CONSTANTS (Example 6 values)
+// ════════════════════════════════════════════════════════════════
+const VL_BASE=460, R1=0.1, R2=0.125, X1=0.35, X2=0.4;
+const POLES=4, FREQ=60;
+const NS=120*FREQ/POLES;           // 1800 RPM
+const WS=2*Math.PI*NS/60;         // 188.5 rad/s
+const V1_BASE=VL_BASE/Math.sqrt(3); // 265.6 V
+const IPHI=21;                     // no-load magnetizing current
+
+// Full-voltage starting current (blocked rotor, s=1)
+function I2start(V1){
+  return V1/Math.sqrt((R1+R2)**2+(X1+X2)**2);
+}
+function Iline_start(V1){
+  const i2=I2start(V1);
+  const zRe=R1+R2, zIm=X1+X2, zmag=Math.sqrt(zRe**2+zIm**2);
+  const i2Re=i2*zRe/zmag, i2Im=-i2*zIm/zmag;
+  return Math.sqrt(i2Re**2+(i2Im-IPHI)**2);
+}
+function Tstart_fn(V1){
+  return (3*V1**2*R2)/(WS*((R1+R2)**2+(X1+X2)**2));
+}
+function Tmax_fn(V1){
+  const sq=Math.sqrt(R1**2+(X1+X2)**2);
+  return (3*V1**2)/(2*WS*(R1+sq));
+}
+function Smax_fn(){ return R2/Math.sqrt(R1**2+(X1+X2)**2); }
+function Tind(s,V1){
+  if(Math.abs(s)<1e-9)s=1e-9;
+  return (3*V1**2*R2)/(s*WS*((R1+R2/s)**2+(X1+X2)**2));
+}
+
+// Full-load values (baseline)
+const IL_FULL = Iline_start(V1_BASE);   // DOL starting current
+const TS_FULL = Tstart_fn(V1_BASE);     // DOL starting torque
+
+// ════════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════════
+let method=1;          // 1=auto, 2=star-delta, 3=solid-state, 0=compare
+let running=false, animId=null;
+let tSim=0, phase='start'; // 'start','transition','run'
+let phaseTimer=0;
+
+// Method params
+let params={
+  // Method 1 — Autotransformer
+  autoRatio: 0.65,      // voltage ratio a (0.5–0.9)
+  autoTransTime: 3.0,   // time to switch to full voltage (s)
+  // Method 2 — Star-Delta
+  sdTime: 4.0,          // time before switching to delta
+  // Method 3 — Solid-State
+  ssRampTime: 5.0,      // voltage ramp-up time
+  ssVstart: 0.4,        // starting voltage fraction
+  ssVend: 1.0,
+};
+
+// ════════════════════════════════════════════════════════════════
+//  RENDER LEFT PANEL
+// ════════════════════════════════════════════════════════════════
+function renderLeft(){
+  const lp=document.getElementById('leftPanel');
+  if(method===0){
+    lp.innerHTML=`
+      <div class="sec"><div class="stitle">Overview</div>
+        <div class="warn-box"><b>Problem:</b> Direct-on-line (DOL) starting draws <b>500–800%</b> of full-load current → voltage dips, overheating, insulation damage.</div>
+        <div class="note-box"><b>T ∝ V²</b> — Reducing voltage reduces both starting current <i>and</i> starting torque. Each method makes a different trade-off.</div>
+        <div class="card">
+          <div class="stitle">DOL Baseline</div>
+          <div class="metric-grid">
+            <div class="mbox"><div class="ml">I_start DOL</div><div class="mv" style="color:var(--red)">${IL_FULL.toFixed(1)}</div><div class="mu">A</div></div>
+            <div class="mbox"><div class="ml">T_start DOL</div><div class="mv" style="color:var(--yellow)">${TS_FULL.toFixed(1)}</div><div class="mu">N·m</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec"><div class="stitle">Comparison Table</div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <table class="cmp-table">
+            <tr><th>Method</th><th>I_start</th><th>T_start</th><th>Cost</th><th>Smooth?</th></tr>
+            <tr><td>DOL</td><td><span class="badge badge-r">${IL_FULL.toFixed(0)} A</span></td><td><span class="badge badge-y">${TS_FULL.toFixed(0)} N·m</span></td><td><span class="badge badge-g">Low</span></td><td>No</td></tr>
+            <tr id="cmp1"><td>① Auto</td><td id="c1i">—</td><td id="c1t">—</td><td><span class="badge badge-y">Med</span></td><td>No</td></tr>
+            <tr id="cmp2"><td>② Star-Δ</td><td id="c2i">—</td><td id="c2t">—</td><td><span class="badge badge-g">Low</span></td><td>No</td></tr>
+            <tr id="cmp3"><td>③ Solid-St.</td><td id="c3i">—</td><td id="c3t">—</td><td><span class="badge badge-r">High</span></td><td><span class="badge badge-g">Yes</span></td></tr>
+          </table>
+        </div>
+      </div>`;
+    updateCompareTable();
+    return;
+  }
+
+  const titles=['','① Autotransformer Starter','② Star–Delta Switch','③ Solid-State Controller'];
+  const colors=['','#f59e0b','#10b981','#a855f7'];
+  const mc=['','m1','m2','m3'];
+  lp.innerHTML=`
+    <div class="sec"><div class="stitle">Method</div>
+      <div class="concept-card ${mc[method]}">
+        <div class="concept-title" style="color:${colors[method]}">${titles[method]}</div>
+        <div class="concept-text">${getConceptText()}</div>
+      </div>
+    </div>
+    <div class="sec"><div class="stitle">Controls</div>
+      <div class="card">${getControls()}</div>
+      <div class="btn-row">
+        <button class="btn btn-start" onclick="startSim()">▶ Start Motor</button>
+        <button class="btn btn-stop" onclick="stopSim()">■ Stop</button>
+        <button class="btn btn-rst" onclick="resetSim()">↺ Reset</button>
+      </div>
+    </div>
+    <div class="sec"><div class="stitle">Key Equations</div>
+      ${getEquations()}
+    </div>`;
+  bindControls();
+}
+
+function getConceptText(){
+  if(method===1) return `A <b>3-phase autotransformer</b> steps down the supply voltage during starting. The ratio <b>a = V_motor/V_line</b> controls voltage applied to the motor.<br><br>
+    At start: <b>S contacts closed, R open</b> → reduced voltage via autotransformer.<br>
+    At speed: <b>R contacts closed, S open</b> → full voltage applied directly.<br><br>
+    <b>Key insight:</b> Current drawn from line is reduced by a² (the transformer ratio squared), which is better than a simple resistor starter.`;
+  if(method===2) return `During start, stator windings are connected in <b>Star (Y)</b>, reducing phase voltage by 1/√3 ≈ 57.7%.<br><br>
+    When motor reaches ~80% speed, a switch reconnects windings in <b>Delta (Δ)</b> — their normal running configuration.<br><br>
+    <b>Key insight:</b> Phase voltage drops to V_line/√3, so motor voltage = 1/√3 of delta voltage. Current and torque both drop to 1/3 of DOL values.`;
+  if(method===3) return `<b>Back-to-back thyristors (SCRs)</b> or TRIACs smoothly ramp voltage from a low starting value up to full voltage.<br><br>
+    The firing angle α controls the RMS voltage applied. A microcontroller adjusts α in real-time for smooth, stepless starting.<br><br>
+    <b>Key insight:</b> The only method providing <i>truly smooth</i> starting with no current/torque step. Also enables <b>speed control</b> during normal operation.`;
+}
+
+function getControls(){
+  if(method===1) return `
+    <div class="prw"><label>Voltage Ratio a = V_m/V_L</label><span class="pv" id="pv_ar" style="color:var(--yellow)">${params.autoRatio.toFixed(2)}</span></div>
+    <input type="range" id="sl_ar" min="0.50" max="0.90" step="0.01" value="${params.autoRatio}" accent-color="#f59e0b" style="accent-color:#f59e0b">
+    <div class="prw"><label>Switch-over Time (s)</label><span class="pv" id="pv_at" style="color:var(--yellow)">${params.autoTransTime.toFixed(1)} s</span></div>
+    <input type="range" id="sl_at" min="1" max="8" step="0.5" value="${params.autoTransTime}" style="accent-color:#f59e0b">`;
+  if(method===2) return `
+    <div class="prw"><label>Y→Δ Switch Time (s)</label><span class="pv" id="pv_sd" style="color:var(--green)">${params.sdTime.toFixed(1)} s</span></div>
+    <input type="range" id="sl_sd" min="1" max="10" step="0.5" value="${params.sdTime}" style="accent-color:#10b981">
+    <div class="note-box" style="margin-top:4px;font-size:0.63rem">Star: V_phase = V_line/√3 = <b>${(VL_BASE/Math.sqrt(3)/Math.sqrt(3)).toFixed(1)} V</b><br>Delta: V_phase = V_line = <b>${VL_BASE} V</b></div>`;
+  if(method===3) return `
+    <div class="prw"><label>Starting Voltage Fraction</label><span class="pv" id="pv_sv" style="color:var(--purple)">${(params.ssVstart*100).toFixed(0)}%</span></div>
+    <input type="range" id="sl_sv" min="0.20" max="0.70" step="0.05" value="${params.ssVstart}" style="accent-color:#a855f7">
+    <div class="prw"><label>Ramp-up Time (s)</label><span class="pv" id="pv_rt" style="color:var(--purple)">${params.ssRampTime.toFixed(1)} s</span></div>
+    <input type="range" id="sl_rt" min="1" max="12" step="0.5" value="${params.ssRampTime}" style="accent-color:#a855f7">`;
+}
+
+function getEquations(){
+  if(method===1) return `
+    <div class="concept-formula m1">V_motor = a × V_line</div>
+    <div class="concept-formula m1">I_motor = a × I_DOL_motor</div>
+    <div class="concept-formula m1">I_line = a² × I_DOL_line  ← key advantage!</div>
+    <div class="concept-formula m1">T_start = a² × T_DOL</div>
+    <div class="concept-formula m1">With a=${params.autoRatio}: I_line = ${(params.autoRatio**2*100).toFixed(0)}% of DOL</div>`;
+  if(method===2) return `
+    <div class="concept-formula m2">Star:   V_phase = V_line/√3 = ${(VL_BASE/Math.sqrt(3)/Math.sqrt(3)).toFixed(1)} V</div>
+    <div class="concept-formula m2">I_start(Y) = I_DOL / 3 = ${(IL_FULL/3).toFixed(1)} A</div>
+    <div class="concept-formula m2">T_start(Y) = T_DOL / 3 = ${(TS_FULL/3).toFixed(1)} N·m</div>
+    <div class="concept-formula m2">Delta: V_phase = V_line = ${VL_BASE} V</div>
+    <div class="concept-formula m2">⚠ Torque step at Y→Δ switch!</div>`;
+  if(method===3) return `
+    <div class="concept-formula m3">V(t) = V_start + (V_full−V_start)×t/T_ramp</div>
+    <div class="concept-formula m3">I_start ∝ V_start/|Z_total|</div>
+    <div class="concept-formula m3">T ∝ V²  (smooth ramp means smooth T)</div>
+    <div class="concept-formula m3">With ${(params.ssVstart*100).toFixed(0)}% start: I_init ≈ ${(params.ssVstart*IL_FULL).toFixed(1)} A</div>
+    <div class="concept-formula m3">SCR firing angle α controls V_rms</div>`;
+}
+
+function bindControls(){
+  const bind=(id,cb)=>{const el=document.getElementById(id);if(el)el.oninput=cb;};
+  if(method===1){
+    bind('sl_ar',e=>{params.autoRatio=+e.target.value;document.getElementById('pv_ar').textContent=(+e.target.value).toFixed(2);renderLeft();drawChart();});
+    bind('sl_at',e=>{params.autoTransTime=+e.target.value;document.getElementById('pv_at').textContent=(+e.target.value).toFixed(1)+' s';});
+  }
+  if(method===2){
+    bind('sl_sd',e=>{params.sdTime=+e.target.value;document.getElementById('pv_sd').textContent=(+e.target.value).toFixed(1)+' s';});
+  }
+  if(method===3){
+    bind('sl_sv',e=>{params.ssVstart=+e.target.value;document.getElementById('pv_sv').textContent=(+e.target.value*100).toFixed(0)+'%';renderLeft();drawChart();});
+    bind('sl_rt',e=>{params.ssRampTime=+e.target.value;document.getElementById('pv_rt').textContent=(+e.target.value).toFixed(1)+' s';});
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  RENDER RIGHT PANEL
+// ════════════════════════════════════════════════════════════════
+function renderRight(){
+  const rp=document.getElementById('rightPanel');
+  rp.innerHTML=`
+    <div class="sec"><div class="stitle">Live Outputs</div>
+      <div class="metric-grid">
+        <div class="mbox"><div class="ml">Phase</div><div class="mv" id="rv_phase" style="font-size:0.7rem;color:var(--accent)">—</div></div>
+        <div class="mbox"><div class="ml">V_motor</div><div class="mv" id="rv_vm" style="color:var(--accent)">—</div><div class="mu">V</div></div>
+        <div class="mbox"><div class="ml">I_start</div><div class="mv" id="rv_is" style="color:var(--red)">—</div><div class="mu">A</div></div>
+        <div class="mbox"><div class="ml">T_start</div><div class="mv" id="rv_ts" style="color:var(--yellow)">—</div><div class="mu">N·m</div></div>
+        <div class="mbox wide"><div class="ml">% of DOL Current</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+            <div style="flex:1;height:10px;background:var(--border);border-radius:5px;overflow:hidden;">
+              <div id="rv_bar" style="height:100%;width:100%;background:var(--red);border-radius:5px;transition:width 0.2s;"></div>
+            </div>
+            <div class="mv" id="rv_pct" style="color:var(--red);min-width:46px;font-size:0.85rem">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec"><div class="stitle">vs DOL Comparison</div>
+      <div class="card" id="vs_card">—</div>
+    </div>
+    <div class="sec"><div class="stitle">Teaching Notes</div>
+      <div id="teach_notes">${getTeachNotes()}</div>
+    </div>`;
+  updateRightMetrics();
+}
+
+function getTeachNotes(){
+  if(method===0) return `<div class="ok-box">Switch between tabs to explore each method. The <b>Compare All</b> view shows all three curves on the same chart.<br><br>Move sliders and observe how the operating point shifts.</div>`;
+  if(method===1) return `
+    <div class="note-box"><b>🎓 Observe:</b> Drag the ratio slider and watch how I_line changes as a². At a=0.65: I_line = ${(0.65**2*100).toFixed(0)}% of DOL. At a=0.80: ${(0.80**2*100).toFixed(0)}%.</div>
+    <div class="ok-box"><b>✅ Advantage:</b> Line current reduced by a² (better than a resistor starter which only reduces by a).</div>
+    <div class="warn-box"><b>⚠ Trade-off:</b> Torque also drops by a². The motor must have enough torque to accelerate the load.</div>`;
+  if(method===2) return `
+    <div class="note-box"><b>🎓 Observe:</b> Star connection always gives exactly 1/3 of DOL current and 1/3 of DOL torque — no adjustment possible.</div>
+    <div class="ok-box"><b>✅ Advantage:</b> Simple, cheap, no transformer needed.</div>
+    <div class="warn-box"><b>⚠ Y→Δ transient:</b> When switching to delta, a current surge occurs. Longer delay = higher speed at switch → smaller transient.</div>`;
+  if(method===3) return `
+    <div class="note-box"><b>🎓 Observe:</b> Only this method provides a truly smooth, stepless start. Drag V_start and ramp time sliders.</div>
+    <div class="ok-box"><b>✅ Advantage:</b> No current/torque spike at any point. Can also control running speed by varying the firing angle.</div>
+    <div class="warn-box"><b>⚠ Harmonics:</b> SCR chopping creates harmonic currents in the supply — may cause interference.</div>`;
+}
+
+function updateRightMetrics(){
+  const cur=getCurrentState();
+  const el=id=>document.getElementById(id);
+  if(!el('rv_vm')) return;
+  el('rv_vm').textContent=cur.vm.toFixed(1);
+  el('rv_is').textContent=cur.il.toFixed(1);
+  el('rv_ts').textContent=cur.ts.toFixed(1);
+  const pct=cur.il/IL_FULL*100;
+  el('rv_pct').textContent=pct.toFixed(0)+'%';
+  const bar=el('rv_bar');
+  bar.style.width=Math.min(pct,100)+'%';
+  bar.style.background=pct>80?'var(--red)':pct>50?'var(--yellow)':'var(--green)';
+
+  let phaseStr='', phaseColor='var(--muted)';
+  if(!running){phaseStr='Stopped'; phaseColor='var(--muted)';}
+  else if(phase==='start'){
+    if(method===1){phaseStr='⚡ START (auto)'; phaseColor='var(--yellow)';}
+    else if(method===2){phaseStr='⭐ STAR (Y)'; phaseColor='var(--green)';}
+    else if(method===3){phaseStr='↑ RAMPING'; phaseColor='var(--purple)';}
+  }else if(phase==='transition'){phaseStr='⚡ SWITCHING'; phaseColor='var(--red)';}
+  else{
+    if(method===1){phaseStr='✅ RUN (full V)'; phaseColor='var(--accent)';}
+    else if(method===2){phaseStr='△ DELTA (Δ)'; phaseColor='var(--accent)';}
+    else if(method===3){phaseStr='✅ FULL VOLTAGE'; phaseColor='var(--accent)';}
+  }
+  if(el('rv_phase')){el('rv_phase').textContent=phaseStr; el('rv_phase').style.color=phaseColor;}
+
+  const vc=el('vs_card');
+  if(vc) vc.innerHTML=`
+    <table class="cmp-table">
+      <tr><th></th><th>DOL</th><th>This Method</th><th>Saved</th></tr>
+      <tr><td>I_start</td><td>${IL_FULL.toFixed(1)} A</td><td style="color:var(--green)">${cur.il.toFixed(1)} A</td><td style="color:var(--green)">${((1-cur.il/IL_FULL)*100).toFixed(0)}%</td></tr>
+      <tr><td>T_start</td><td>${TS_FULL.toFixed(1)} N·m</td><td style="color:var(--yellow)">${cur.ts.toFixed(1)} N·m</td><td style="color:var(--red)">−${((1-cur.ts/TS_FULL)*100).toFixed(0)}%</td></tr>
+      <tr><td>V_motor</td><td>${VL_BASE} V</td><td style="color:var(--accent)">${cur.vm.toFixed(1)} V</td><td style="color:var(--accent)">${(cur.vm/VL_BASE*100).toFixed(0)}%</td></tr>
+    </table>`;
+}
+
+function updateCompareTable(){
+  // Auto
+  const a=params.autoRatio, V1a=a*V1_BASE;
+  const ia=Iline_start(V1a)*a; // line current = a²×DOL
+  const ta=Tstart_fn(V1a);
+  const set=(id,val,cls)=>{const e=document.getElementById(id);if(e)e.innerHTML=`<span class="badge ${cls}">${val}</span>`;};
+  set('c1i',ia.toFixed(0)+' A','badge-y');
+  set('c1t',ta.toFixed(0)+' N·m','badge-y');
+  // Star-delta
+  const V1sd=V1_BASE/Math.sqrt(3)/Math.sqrt(3); // phase V in star
+  const isd=Iline_start(V1sd)/3;
+  const tsd=Tstart_fn(V1sd);
+  set('c2i',isd.toFixed(0)+' A','badge-g');
+  set('c2t',tsd.toFixed(0)+' N·m','badge-y');
+  // Solid-state
+  const V1ss=params.ssVstart*V1_BASE;
+  const iss=Iline_start(V1ss);
+  const tss=Tstart_fn(V1ss);
+  set('c3i',iss.toFixed(0)+' A','badge-g');
+  set('c3t',tss.toFixed(0)+' N·m','badge-r');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CURRENT STATE (what voltage is applied right now)
+// ════════════════════════════════════════════════════════════════
+function getCurrentState(){
+  let vm=VL_BASE, V1=V1_BASE;
+  if(!running){
+    if(method===1){ vm=params.autoRatio*VL_BASE; V1=params.autoRatio*V1_BASE; }
+    else if(method===2){ vm=VL_BASE/Math.sqrt(3); V1=VL_BASE/Math.sqrt(3)/Math.sqrt(3); }
+    else if(method===3){ vm=params.ssVstart*VL_BASE; V1=params.ssVstart*V1_BASE; }
+  } else {
+    if(method===1){
+      if(phase==='start'){ vm=params.autoRatio*VL_BASE; V1=params.autoRatio*V1_BASE; }
+      else { vm=VL_BASE; V1=V1_BASE; }
+    }
+    if(method===2){
+      if(phase==='start'){ vm=VL_BASE/Math.sqrt(3); V1=VL_BASE/Math.sqrt(3)/Math.sqrt(3); }
+      else { vm=VL_BASE; V1=V1_BASE; }
+    }
+    if(method===3){
+      const frac=Math.min(1, params.ssVstart+(1-params.ssVstart)*Math.min(tSim/params.ssRampTime,1));
+      vm=frac*VL_BASE; V1=frac*V1_BASE;
+    }
+  }
+  let il=Iline_start(V1);
+  // Method 1: line current = a² * DOL_line
+  if(method===1 && phase!=='run'){
+    const a=params.autoRatio;
+    il=a**2*IL_FULL;
+  }
+  const ts=Tstart_fn(V1);
+  return {vm, V1, il, ts};
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MAIN CHART
+// ════════════════════════════════════════════════════════════════
+const MC=document.getElementById('mainCanvas');
+const Mctx=MC.getContext('2d');
+
+function resizeChart(){
+  MC.width=MC.parentElement.clientWidth;
+  MC.height=MC.parentElement.clientHeight;
+  drawChart();
+}
+
+function drawChart(){
+  const W=MC.width, H=MC.height;
+  if(!W||!H) return;
+  const ctx=Mctx;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#07090f'; ctx.fillRect(0,0,W,H);
+
+  if(method===0){ drawCompareChart(ctx,W,H); return; }
+
+  const pad={l:70,r:20,t:40,b:50};
+  const gw=W-pad.l-pad.r, gh=H-pad.t-pad.b;
+
+  // Build curves
+  const slips=[], T_dol=[], T_cur=[];
+  const cur=getCurrentState();
+  for(let i=0;i<=300;i++){
+    const s=i/300; slips.push(s);
+    T_dol.push(Tind(s,V1_BASE));
+    T_cur.push(Tind(s,cur.V1));
+  }
+  const maxT=Math.max(...T_dol)*1.2;
+
+  const sx=s=>pad.l+gw*(1-s);
+  const ty=t=>pad.t+gh-gh*(t/maxT);
+
+  // Grid
+  ctx.strokeStyle='rgba(31,41,55,0.8)'; ctx.lineWidth=1;
+  for(let i=0;i<=8;i++){ const x=pad.l+gw/8*i; ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+gh);ctx.stroke(); }
+  for(let i=0;i<=6;i++){ const y=pad.t+gh/6*i; ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+gw,y);ctx.stroke(); }
+
+  // Axes
+  ctx.strokeStyle='#374151'; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+gh);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t+gh);ctx.lineTo(pad.l+gw,pad.t+gh);ctx.stroke();
+
+  // Axis ticks & labels
+  ctx.fillStyle='#4b5563'; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
+  for(let i=0;i<=10;i+=2){ const s=i/10; ctx.fillText(s.toFixed(1),sx(s),pad.t+gh+16); }
+  ctx.fillText('Slip (s)',pad.l+gw/2,pad.t+gh+38);
+  ctx.textAlign='right';
+  for(let i=0;i<=6;i++){ const t=maxT/6*i; ctx.fillText(t.toFixed(0),pad.l-8,ty(t)+3); }
+  ctx.save();ctx.translate(16,pad.t+gh/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';
+  ctx.fillText('Torque (N·m)',0,0);ctx.restore();
+
+  // DOL curve (ghost)
+  ctx.beginPath(); ctx.strokeStyle='rgba(100,116,139,0.4)'; ctx.lineWidth=1.5; ctx.setLineDash([4,4]);
+  slips.forEach((s,i)=>i===0?ctx.moveTo(sx(s),ty(T_dol[i])):ctx.lineTo(sx(s),ty(T_dol[i])));
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Method color
+  const mc1=['','#f59e0b','#10b981','#a855f7'];
+  const mcol=mc1[method];
+
+  // Current method curve
+  ctx.save(); ctx.shadowColor=mcol; ctx.shadowBlur=8;
+  ctx.beginPath(); ctx.strokeStyle=mcol; ctx.lineWidth=2.5;
+  slips.forEach((s,i)=>i===0?ctx.moveTo(sx(s),ty(T_cur[i])):ctx.lineTo(sx(s),ty(T_cur[i])));
+  ctx.stroke(); ctx.restore();
+
+  // Legends
+  ctx.font='10px JetBrains Mono'; ctx.textAlign='left';
+  ctx.fillStyle='rgba(100,116,139,0.6)'; ctx.fillText('── DOL (full voltage)',pad.l+6,pad.t+14);
+  ctx.fillStyle=mcol; ctx.fillText('── This method',pad.l+6,pad.t+28);
+
+  // Markers: T_start at s=1
+  const ts_dol=Tind(1,V1_BASE), ts_cur=Tind(1,cur.V1);
+  dot(ctx,sx(1),ty(ts_dol),'#4b5563',6);
+  dot(ctx,sx(1),ty(ts_cur),mcol,8);
+  ctx.fillStyle=mcol; ctx.textAlign='left';
+  ctx.font='bold 10px JetBrains Mono';
+  ctx.fillText(`T_start=${ts_cur.toFixed(1)} N·m`,sx(1)+10,ty(ts_cur)-6);
+
+  // s_max marker
+  const sm=Smax_fn();
+  const tm=Tmax_fn(cur.V1), tm_dol=Tmax_fn(V1_BASE);
+  ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(100,116,139,0.3)'; ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(sx(sm),pad.t);ctx.lineTo(sx(sm),pad.t+gh);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#4b5563'; ctx.font='9px JetBrains Mono'; ctx.textAlign='center';
+  ctx.fillText(`s_max=${sm.toFixed(3)}`,sx(sm),pad.t+gh+38);
+
+  // T_max
+  dot(ctx,sx(sm),ty(tm_dol),'#4b5563',5);
+  dot(ctx,sx(sm),ty(tm),mcol,7);
+  ctx.fillStyle=mcol; ctx.textAlign='right';
+  ctx.fillText(`T_max=${tm.toFixed(0)} N·m`,sx(sm)-8,ty(tm)-6);
+
+  // Method annotation
+  const mTitle=['','Autotransformer a='+params.autoRatio.toFixed(2),'Star–Delta (Y start)','Solid-State V_start='+Math.round(params.ssVstart*100)+'%'];
+  ctx.fillStyle=mcol; ctx.font='bold 11px Syne'; ctx.textAlign='center';
+  ctx.fillText(mTitle[method],pad.l+gw/2,28);
+
+  // Running operating point
+  if(running){
+    const s_est=Math.max(0.001,1-tSim/20);
+    const t_op=Tind(s_est,cur.V1);
+    dot(ctx,sx(s_est),ty(t_op),'#fff',10);
+    ctx.fillStyle='#000'; ctx.font='bold 9px JetBrains Mono'; ctx.textAlign='center';
+    ctx.fillText('●',sx(s_est),ty(t_op)+3);
+  }
+}
+
+function drawCompareChart(ctx,W,H){
+  const pad={l:70,r:24,t:44,b:50};
+  const gw=W-pad.l-pad.r, gh=H-pad.t-pad.b;
+  const slips=[];
+  const curves={dol:[],auto:[],sd:[],ss:[]};
+  const V1_auto=params.autoRatio*V1_BASE;
+  const V1_sd=VL_BASE/Math.sqrt(3)/Math.sqrt(3);  // star phase V
+  const V1_ss=params.ssVstart*V1_BASE;
+  for(let i=0;i<=300;i++){
+    const s=i/300; slips.push(s);
+    curves.dol.push(Tind(s,V1_BASE));
+    curves.auto.push(Tind(s,V1_auto));
+    curves.sd.push(Tind(s,V1_sd));
+    curves.ss.push(Tind(s,V1_ss));
+  }
+  const maxT=Math.max(...curves.dol)*1.2;
+  const sx=s=>pad.l+gw*(1-s), ty=t=>pad.t+gh-gh*(t/maxT);
+
+  // Grid
+  ctx.strokeStyle='rgba(31,41,55,0.8)'; ctx.lineWidth=1;
+  for(let i=0;i<=8;i++){const x=pad.l+gw/8*i;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+gh);ctx.stroke();}
+  for(let i=0;i<=6;i++){const y=pad.t+gh/6*i;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+gw,y);ctx.stroke();}
+  ctx.strokeStyle='#374151'; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+gh);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t+gh);ctx.lineTo(pad.l+gw,pad.t+gh);ctx.stroke();
+  ctx.fillStyle='#4b5563'; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
+  for(let i=0;i<=10;i+=2){const s=i/10;ctx.fillText(s.toFixed(1),sx(s),pad.t+gh+16);}
+  ctx.fillText('Slip (s)',pad.l+gw/2,pad.t+gh+38);
+  ctx.textAlign='right';
+  for(let i=0;i<=6;i++){const t=maxT/6*i;ctx.fillText(t.toFixed(0),pad.l-8,ty(t)+3);}
+  ctx.save();ctx.translate(16,pad.t+gh/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText('Torque (N·m)',0,0);ctx.restore();
+
+  const draw=(arr,col,w,dash)=>{
+    ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=w;
+    if(dash)ctx.setLineDash([dash,4]);else ctx.setLineDash([]);
+    slips.forEach((s,i)=>i===0?ctx.moveTo(sx(s),ty(arr[i])):ctx.lineTo(sx(s),ty(arr[i])));
+    ctx.stroke();ctx.setLineDash([]);
+  };
+  draw(curves.dol,'rgba(239,68,68,0.9)',2.5);
+  draw(curves.auto,'#f59e0b',2);
+  draw(curves.sd,'#10b981',2);
+  draw(curves.ss,'#a855f7',2);
+
+  // Markers at s=1
+  [[curves.dol,'#ef4444'],[curves.auto,'#f59e0b'],[curves.sd,'#10b981'],[curves.ss,'#a855f7']].forEach(([arr,c])=>dot(ctx,sx(1),ty(arr[0]),c,7));
+
+  // Legend
+  const leg=[['DOL (full)','#ef4444'],['① Auto a='+params.autoRatio.toFixed(2),'#f59e0b'],['② Star-Δ (1/3)','#10b981'],['③ Solid-St. '+Math.round(params.ssVstart*100)+'%','#a855f7']];
+  ctx.font='10px JetBrains Mono';
+  leg.forEach(([txt,c],i)=>{ctx.fillStyle=c;ctx.textAlign='left';ctx.fillText('─ '+txt,pad.l+6+(i>1?180:0),pad.t+14+(i%2)*16);});
+  ctx.fillStyle='#374151'; ctx.font='bold 11px Syne'; ctx.textAlign='center';
+  ctx.fillText('TORQUE–SPEED COMPARISON — All Starting Methods',pad.l+gw/2,28);
+}
+
+function dot(ctx,x,y,color,r){
+  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=10;
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SCHEMATIC
+// ════════════════════════════════════════════════════════════════
+const SC=document.getElementById('schemCanvas');
+const Sctx=SC.getContext('2d');
+
+function resizeSchem(){
+  SC.width=SC.parentElement.clientWidth;
+  SC.height=SC.parentElement.clientHeight;
+  drawSchem();
+}
+
+function drawSchem(){
+  const W=SC.width, H=SC.height;
+  if(!W||!H)return;
+  const ctx=Sctx;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#07090f';ctx.fillRect(0,0,W,H);
+  if(method===1) drawSchemAuto(ctx,W,H);
+  else if(method===2) drawSchemSD(ctx,W,H);
+  else if(method===3) drawSchemSS(ctx,W,H);
+  else drawSchemAll(ctx,W,H);
+}
+
+function schemLine(ctx,x1,y1,x2,y2,col='#374151',w=1.5){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function schemCircle(ctx,x,y,r,col){ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();}
+function schemText(ctx,txt,x,y,col='#64748b',sz=9,align='center'){ctx.fillStyle=col;ctx.font=`${sz}px JetBrains Mono`;ctx.textAlign=align;ctx.fillText(txt,x,y);}
+function schemSwitch(ctx,x,y,open,col){
+  ctx.strokeStyle=col;ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(x+16,y,3,0,Math.PI*2);ctx.stroke();
+  if(open){ctx.beginPath();ctx.moveTo(x+3,y);ctx.lineTo(x+13,y-7);ctx.stroke();}
+  else{ctx.beginPath();ctx.moveTo(x+3,y);ctx.lineTo(x+13,y);ctx.stroke();}
+}
+function schemInductor(ctx,x,y,col){
+  ctx.strokeStyle=col;ctx.lineWidth=1.5;
+  for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x+i*8+4,y,4,Math.PI,0);ctx.stroke();}
+}
+
+function drawSchemAuto(ctx,W,H){
+  const isStart=!running||phase==='start';
+  const activeCol=isStart?'#f59e0b':'#00d4ff';
+  const y=[H*0.25,H*0.5,H*0.75];
+  const supply_x=20, auto_x=90, sw_x=170, motor_x=W-60;
+
+  y.forEach((yy,ph)=>{
+    schemLine(ctx,supply_x,yy,auto_x,yy,'#374151');
+    // Autotransformer symbol
+    schemInductor(ctx,auto_x,yy,'#f59e0b');
+    schemLine(ctx,auto_x+32,yy,sw_x,yy,'#374151');
+    // R switch (running)
+    const Ropen=isStart;
+    schemSwitch(ctx,sw_x,yy,Ropen,Ropen?'#374151':activeCol);
+    schemLine(ctx,sw_x+19,yy,motor_x,yy,Ropen?'#1f2937':activeCol,Ropen?1:2);
+    // S switch path (from tap)
+    if(isStart){ schemLine(ctx,auto_x+16,yy,auto_x+16,yy+12,'#f59e0b',1.5); }
+  });
+  // Motor circle
+  schemCircle(ctx,motor_x+20,H/2,22,activeCol);
+  schemText(ctx,'IM',motor_x+20,H/2+4,activeCol,10);
+  // Labels
+  schemText(ctx,'3φ',supply_x,H/2+4,'#374151',9,'left');
+  schemText(ctx,'AUTO',auto_x+16,H-12,'#f59e0b',8);
+  schemText(ctx,isStart?'S closed / R open':'S open / R closed',W/2,H-4,isStart?'#f59e0b':'#00d4ff',8);
+  schemText(ctx,'AUTOTRANSFORMER STARTER',W/2,10,'#4b5563',9);
+}
+
+function drawSchemSD(ctx,W,H){
+  const isStar=!running||phase==='start';
+  const activeCol=isStar?'#10b981':'#00d4ff';
+  const y=[H*0.25,H*0.5,H*0.75];
+  const supply_x=20, motor_x=W-120, sw_x=W-170;
+
+  y.forEach((yy)=>{
+    schemLine(ctx,supply_x,yy,motor_x,yy,'#374151');
+    schemInductor(ctx,motor_x,yy,activeCol);
+  });
+  // Star point
+  if(isStar){
+    [y[0]+8,y[1]+8,y[2]+8].forEach(py=>schemLine(ctx,motor_x+32,py,motor_x+50,H*0.75+8,'#10b981',1.5));
+    ctx.fillStyle='#10b981';ctx.beginPath();ctx.arc(motor_x+50,H*0.75+8,4,0,Math.PI*2);ctx.fill();
+    schemText(ctx,'★ STAR',motor_x+60,H*0.75+12,'#10b981',9,'left');
+  } else {
+    // Delta connections
+    schemLine(ctx,motor_x+32,y[0]+8,motor_x+32,y[1]+8,'#00d4ff',1.5);
+    schemLine(ctx,motor_x+32,y[1]+8,motor_x+32,y[2]+8,'#00d4ff',1.5);
+    schemText(ctx,'△ DELTA',motor_x+40,H*0.5+4,'#00d4ff',9,'left');
+  }
+  // Motor
+  schemCircle(ctx,W-30,H/2,22,activeCol);
+  schemText(ctx,'IM',W-30,H/2+4,activeCol,10);
+  schemLine(ctx,motor_x+32,y[0]+8,W-52,H/2,'#374151',1);
+  schemLine(ctx,motor_x+32,y[2]+8,W-52,H/2,'#374151',1);
+  schemText(ctx,'3φ',supply_x,H/2+4,'#374151',9,'left');
+  schemText(ctx,isStar?'⭐ STAR CONNECTION (reduced V)':'△ DELTA CONNECTION (full V)',W/2,H-4,activeCol,8);
+  schemText(ctx,'STAR–DELTA STARTER',W/2,10,'#4b5563',9);
+}
+
+function drawSchemSS(ctx,W,H){
+  const frac=running?Math.min(1,params.ssVstart+(1-params.ssVstart)*Math.min(tSim/params.ssRampTime,1)):params.ssVstart;
+  const col=`rgba(${Math.round(168+87*frac)},${Math.round(85+86*frac)},247,0.9)`;
+  const y=[H*0.25,H*0.5,H*0.75];
+  const box_x1=W*0.28, box_x2=W*0.62;
+
+  y.forEach(yy=>{
+    schemLine(ctx,20,yy,box_x1,yy,'#374151');
+    schemLine(ctx,box_x2,yy,W-80,yy,col,2);
+    // SCR symbol (simplified)
+    ctx.strokeStyle='#a855f7'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(box_x1+20+((yy-H*0.25)/H*100)%10,yy-5); ctx.lineTo(box_x1+30+((yy-H*0.25)/H*100)%10,yy+5); ctx.lineTo(box_x1+30+((yy-H*0.25)/H*100)%10,yy-5); ctx.closePath(); ctx.stroke();
+  });
+  // Controller box
+  ctx.strokeStyle='#7c3aed'; ctx.lineWidth=1.5;
+  ctx.strokeRect(box_x1,H*0.1,box_x2-box_x1,H*0.8);
+  ctx.fillStyle='rgba(124,58,237,0.08)'; ctx.fillRect(box_x1,H*0.1,box_x2-box_x1,H*0.8);
+  schemText(ctx,'SOLID-STATE',W/2,H*0.42,'#7c3aed',9);
+  schemText(ctx,'CONTROLLER',W/2,H*0.56,'#7c3aed',9);
+  // Voltage bar
+  const bx=box_x1+8, bw=box_x2-box_x1-16, bh=6;
+  ctx.fillStyle='#1f2937'; ctx.fillRect(bx,H*0.72,bw,bh);
+  ctx.fillStyle=col; ctx.fillRect(bx,H*0.72,bw*frac,bh);
+  schemText(ctx,`V=${Math.round(frac*VL_BASE)}V (${Math.round(frac*100)}%)`,W/2,H*0.72+bh+10,col,8);
+  // Motor
+  schemCircle(ctx,W-30,H/2,22,col);
+  schemText(ctx,'IM',W-30,H/2+4,col,10);
+  schemLine(ctx,W-80,H*0.25,W-52,H/2,'#374151',1);
+  schemLine(ctx,W-80,H*0.75,W-52,H/2,'#374151',1);
+  schemText(ctx,'3φ',20,H/2+4,'#374151',9,'left');
+  schemText(ctx,'SOLID-STATE VOLTAGE CONTROLLER',W/2,10,'#4b5563',9);
+}
+
+function drawSchemAll(ctx,W,H){
+  schemText(ctx,'← Select a tab to view the schematic diagram',W/2,H/2,'#374151',11);
+  schemText(ctx,'COMPARE MODE — All Methods Shown on Chart Above',W/2,H/2+20,'#263040',9);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SIMULATION LOOP
+// ════════════════════════════════════════════════════════════════
+let lastT=0;
+function simLoop(ts){
+  if(!running)return;
+  const dt=Math.min((ts-lastT)/1000,0.05); lastT=ts;
+  tSim+=dt;
+
+  // Phase transitions
+  if(method===1){
+    if(phase==='start'&&tSim>=params.autoTransTime){phase='transition';phaseTimer=0;}
+    if(phase==='transition'){phaseTimer+=dt;if(phaseTimer>0.3){phase='run';}}
+  }else if(method===2){
+    if(phase==='start'&&tSim>=params.sdTime){phase='transition';phaseTimer=0;}
+    if(phase==='transition'){phaseTimer+=dt;if(phaseTimer>0.2){phase='run';}}
+  }else if(method===3){
+    if(tSim>=params.ssRampTime+2){phase='run';}
+  }
+
+  drawChart(); drawSchem(); updateRightMetrics();
+  updateStrip();
+  animId=requestAnimationFrame(simLoop);
+}
+
+function startSim(){
+  if(running)return;
+  running=true; tSim=0; phase='start'; phaseTimer=0;
+  lastT=performance.now();
+  animId=requestAnimationFrame(t=>{lastT=t;simLoop(t);});
+}
+function stopSim(){ running=false; if(animId)cancelAnimationFrame(animId); updateRightMetrics(); drawChart(); drawSchem(); updateStrip(); }
+function resetSim(){ stopSim(); tSim=0; phase='start'; drawChart(); drawSchem(); updateRightMetrics(); updateStrip(); }
+
+// ════════════════════════════════════════════════════════════════
+//  METRIC STRIP
+// ════════════════════════════════════════════════════════════════
+function updateStrip(){
+  const strip=document.getElementById('metricStrip');
+  if(method===0){
+    const V1_auto=params.autoRatio*V1_BASE;
+    const V1_sd=VL_BASE/Math.sqrt(3)/Math.sqrt(3);
+    const V1_ss=params.ssVstart*V1_BASE;
+    strip.innerHTML=`
+      <div class="strip-m"><div class="sl">DOL I_start</div><div class="sv" style="color:var(--red)">${IL_FULL.toFixed(1)} A</div></div>
+      <div class="strip-m"><div class="sl">① Auto I_line</div><div class="sv" style="color:var(--yellow)">${(params.autoRatio**2*IL_FULL).toFixed(1)} A (${(params.autoRatio**2*100).toFixed(0)}%)</div></div>
+      <div class="strip-m"><div class="sl">② Y-Δ I_start</div><div class="sv" style="color:var(--green)">${(IL_FULL/3).toFixed(1)} A (33%)</div></div>
+      <div class="strip-m"><div class="sl">③ SS I_start</div><div class="sv" style="color:var(--purple)">${Iline_start(V1_ss).toFixed(1)} A (${(Iline_start(V1_ss)/IL_FULL*100).toFixed(0)}%)</div></div>
+      <div class="strip-m"><div class="sl">DOL T_start</div><div class="sv" style="color:var(--red)">${TS_FULL.toFixed(1)} N·m</div></div>
+      <div class="strip-m"><div class="sl">① T_start</div><div class="sv" style="color:var(--yellow)">${Tstart_fn(V1_auto).toFixed(1)} N·m</div></div>
+      <div class="strip-m"><div class="sl">② T_start</div><div class="sv" style="color:var(--green)">${(TS_FULL/3).toFixed(1)} N·m</div></div>
+      <div class="strip-m"><div class="sl">③ T_start</div><div class="sv" style="color:var(--purple)">${Tstart_fn(V1_ss).toFixed(1)} N·m</div></div>`;
+  } else {
+    const cur=getCurrentState();
+    const mc=['','var(--yellow)','var(--green)','var(--purple)'];
+    const c=mc[method];
+    let phaseStr='Stopped', timerStr='—';
+    if(running){
+      if(phase==='start'){phaseStr=method===2?'⭐ STAR':method===1?'⚡ AUTO-START':'↑ RAMPING';}
+      else if(phase==='transition'){phaseStr='⚡ SWITCHING';}
+      else{phaseStr=method===2?'△ DELTA':'✅ FULL V';}
+      timerStr=tSim.toFixed(1)+'s';
+    }
+    strip.innerHTML=`
+      <div class="strip-m"><div class="sl">Phase</div><div class="sv" style="color:${c};font-size:0.7rem">${phaseStr}</div></div>
+      <div class="strip-m"><div class="sl">Timer</div><div class="sv" style="color:${c}">${timerStr}</div></div>
+      <div class="strip-m"><div class="sl">V_motor</div><div class="sv" style="color:var(--accent)">${cur.vm.toFixed(1)} V</div></div>
+      <div class="strip-m"><div class="sl">I_line</div><div class="sv" style="color:var(--red)">${cur.il.toFixed(1)} A</div></div>
+      <div class="strip-m"><div class="sl">% DOL I</div><div class="sv" style="color:${cur.il/IL_FULL>0.7?'var(--red)':'var(--green)'}">${(cur.il/IL_FULL*100).toFixed(0)}%</div></div>
+      <div class="strip-m"><div class="sl">T_start</div><div class="sv" style="color:var(--yellow)">${cur.ts.toFixed(1)} N·m</div></div>
+      <div class="strip-m"><div class="sl">% DOL T</div><div class="sv" style="color:var(--yellow)">${(cur.ts/TS_FULL*100).toFixed(0)}%</div></div>
+      <div class="strip-m"><div class="sl">T_max</div><div class="sv" style="color:var(--accent)">${Tmax_fn(cur.V1).toFixed(1)} N·m</div></div>`;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SWITCH METHOD
+// ════════════════════════════════════════════════════════════════
+function switchMethod(m){
+  stopSim();
+  method=m;
+  [0,1,2,3].forEach(i=>{
+    const t=document.getElementById('tab'+i);
+    if(t)t.classList.toggle('active',i===m);
+  });
+  renderLeft(); renderRight(); drawChart(); drawSchem(); updateStrip();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+window.addEventListener('load',()=>{
+  resizeChart(); resizeSchem();
+  renderLeft(); renderRight(); updateStrip();
+});
+window.addEventListener('resize',()=>{resizeChart();resizeSchem();});
+</script>
+</body>
+</html>
